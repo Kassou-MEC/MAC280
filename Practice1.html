@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flight Check · MAC280 Bird Lab</title>
+<style>
+  :root{
+    --navy:#060d1f;
+    --panel:#0c1730;
+    --panel-2:#0f1d3d;
+    --line:rgba(46,230,214,.16);
+    --line-strong:rgba(46,230,214,.34);
+    --ink:#e8eefc;
+    --muted:#8fa3c8;
+    --amber:#ffc233;
+    --amber-deep:#ffae00;
+    --cyan:#2ee6d6;
+    --magenta:#ff4d9d;
+    --green:#38e08a;
+    --red:#ff5d78;
+    --mono:ui-monospace,"SF Mono","Cascadia Code","Consolas","Roboto Mono",monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;font-family:var(--sans);color:var(--ink);
+    background:
+      linear-gradient(var(--line) 1px,transparent 1px) 0 0/34px 34px,
+      linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/34px 34px,
+      radial-gradient(circle at 20% -10%,#10224a 0,transparent 45%),
+      radial-gradient(circle at 90% 0%,#1a1033 0,transparent 40%),
+      var(--navy);
+    line-height:1.55;
+  }
+  /* PCB trace decorations */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(circle 2px at 34px 68px,var(--line-strong) 99%,transparent),
+      radial-gradient(circle 2px at 204px 238px,var(--line-strong) 99%,transparent),
+      radial-gradient(circle 2px at 90% 30%,rgba(255,194,51,.25) 99%,transparent);
+    opacity:.7;
+  }
+  .wrap{max-width:900px;margin:0 auto;padding:0 20px 90px;position:relative;z-index:1}
+
+  /* ---- Sticky HUD ---- */
+  .hud{
+    position:sticky;top:0;z-index:50;margin:0 -20px 26px;padding:12px 20px;
+    background:linear-gradient(180deg,rgba(6,13,31,.97),rgba(6,13,31,.86));
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line-strong);
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .hud .brand{font-family:var(--mono);font-size:12px;letter-spacing:2px;color:var(--amber);text-transform:uppercase}
+  .hud .brand b{color:var(--ink)}
+  .hud .spacer{flex:1}
+  .timer{
+    font-family:var(--mono);font-size:20px;font-weight:700;letter-spacing:1px;
+    color:var(--cyan);padding:4px 12px;border:1px solid var(--line-strong);border-radius:8px;
+    background:rgba(46,230,214,.06);min-width:104px;text-align:center;
+  }
+  .timer.warn{color:var(--amber);border-color:rgba(255,194,51,.5)}
+  .timer.over{color:var(--red);border-color:rgba(255,93,120,.5)}
+  .btn{
+    font-family:var(--mono);font-size:12px;letter-spacing:1px;cursor:pointer;
+    color:var(--navy);background:var(--amber);border:none;border-radius:7px;
+    padding:8px 14px;font-weight:700;text-transform:uppercase;transition:.15s;
+  }
+  .btn:hover{background:var(--amber-deep)}
+  .btn.ghost{background:transparent;color:var(--cyan);border:1px solid var(--line-strong)}
+  .btn.ghost:hover{background:rgba(46,230,214,.08)}
+  .score-pill{font-family:var(--mono);font-size:13px;color:var(--muted)}
+  .score-pill b{color:var(--green);font-size:15px}
+
+  /* ---- Hero ---- */
+  header.hero{padding:40px 0 26px;text-align:center}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:5px;color:var(--cyan);text-transform:uppercase}
+  h1{
+    font-size:clamp(34px,6vw,58px);line-height:1.02;margin:14px 0 8px;letter-spacing:-1px;font-weight:800;
+    background:linear-gradient(180deg,#fff,var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero p{color:var(--muted);max-width:620px;margin:0 auto;font-size:16px}
+  .hero .meta{margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .chip{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--ink);
+    border:1px solid var(--line);padding:5px 10px;border-radius:20px;background:rgba(255,255,255,.02)}
+  .chip span{color:var(--amber)}
+
+  /* ---- Progress rail ---- */
+  .rail{display:flex;gap:6px;margin:8px 0 34px}
+  .rail .seg{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+  .rail .seg i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--amber));transition:width .4s}
+
+  /* ---- Sections ---- */
+  section.part{
+    margin:0 0 30px;background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    box-shadow:0 18px 50px -30px rgba(0,0,0,.9);
+  }
+  .part-head{
+    display:flex;align-items:center;gap:14px;padding:18px 22px;border-bottom:1px solid var(--line);
+    background:linear-gradient(90deg,rgba(255,194,51,.06),transparent);
+  }
+  .part-num{font-family:var(--mono);font-weight:800;font-size:13px;color:var(--navy);
+    background:var(--amber);border-radius:7px;padding:6px 9px;letter-spacing:1px}
+  .part-head h2{margin:0;font-size:20px;letter-spacing:-.3px}
+  .part-head .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .part-head .mins{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--cyan);
+    border:1px solid var(--line-strong);padding:4px 9px;border-radius:6px;white-space:nowrap}
+  .part-body{padding:22px}
+
+  /* ---- Questions ---- */
+  .q{padding:16px 0;border-bottom:1px dashed var(--line)}
+  .q:last-child{border-bottom:none;padding-bottom:4px}
+  .q .stem{font-weight:600;margin-bottom:4px}
+  .q .stem .n{color:var(--amber);font-family:var(--mono);margin-right:8px}
+  .q .hint{color:var(--muted);font-size:13px;margin:2px 0 12px}
+  pre.code{
+    font-family:var(--mono);font-size:13px;background:#05101f;border:1px solid var(--line);
+    border-left:3px solid var(--magenta);border-radius:9px;padding:14px 16px;margin:10px 0 14px;
+    overflow-x:auto;line-height:1.5;color:#cfe3ff;white-space:pre;
+  }
+  .code .kw{color:var(--magenta)}
+  .code .ty{color:var(--cyan)}
+  .code .fn{color:var(--amber)}
+  .code .cm{color:#5f7398;font-style:italic}
+  .code .st{color:#9be88a}
+  .opts{display:grid;gap:8px}
+  .opt{
+    display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:11px 13px;border-radius:9px;
+    border:1px solid var(--line);background:rgba(255,255,255,.015);transition:.12s;font-size:14.5px;
+  }
+  .opt:hover{border-color:var(--line-strong);background:rgba(46,230,214,.04)}
+  .opt .mk{font-family:var(--mono);font-size:12px;color:var(--cyan);border:1px solid var(--line-strong);
+    border-radius:5px;min-width:22px;height:22px;display:grid;place-items:center;flex-shrink:0;margin-top:1px}
+  .opt.correct{border-color:var(--green);background:rgba(56,224,138,.1)}
+  .opt.correct .mk{color:var(--green);border-color:var(--green)}
+  .opt.wrong{border-color:var(--red);background:rgba(255,93,120,.1)}
+  .opt.wrong .mk{color:var(--red);border-color:var(--red)}
+  .opt.locked{cursor:default;opacity:.85}
+  .fb{margin-top:10px;font-size:13.5px;padding:9px 12px;border-radius:8px;display:none}
+  .fb.show{display:block}
+  .fb.good{background:rgba(56,224,138,.1);color:#aef0cd;border:1px solid rgba(56,224,138,.3)}
+  .fb.bad{background:rgba(255,93,120,.1);color:#ffc2cd;border:1px solid rgba(255,93,120,.3)}
+
+  /* ---- Fill-in dropdowns ---- */
+  select.blank{
+    font-family:var(--mono);font-size:13px;background:#081428;color:var(--amber);
+    border:1px solid var(--line-strong);border-radius:6px;padding:3px 6px;margin:0 2px;cursor:pointer;
+  }
+  select.blank.ok{color:var(--green);border-color:var(--green)}
+  select.blank.no{color:var(--red);border-color:var(--red)}
+
+  /* ---- Simulator ---- */
+  .sim-grid{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:680px){.sim-grid{grid-template-columns:1.4fr 1fr}}
+  #game{width:100%;display:block;background:#04101f;border:1px solid var(--line-strong);border-radius:12px;touch-action:none}
+  .ctrls label{display:block;font-family:var(--mono);font-size:12px;color:var(--muted);margin:0 0 4px;letter-spacing:.5px}
+  .ctrls .val{color:var(--cyan);float:right}
+  .ctrls input[type=range]{width:100%;accent-color:var(--amber);margin-bottom:14px}
+  .read{font-family:var(--mono);font-size:12px;color:var(--muted);margin:2px 0;display:flex;justify-content:space-between}
+  .read b{color:var(--ink)}
+  .read b.up{color:var(--green)}
+  .read b.dn{color:var(--red)}
+  .mission{font-size:13.5px;border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:12px;background:rgba(255,255,255,.015)}
+  .mission .tag{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:1px}
+  .mission.done{border-color:var(--green);background:rgba(56,224,138,.08)}
+  .mission.done .tag{color:var(--green)}
+  .sim-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+  /* ---- Challenge cards ---- */
+  .chal{display:grid;gap:10px}
+  .card{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:13px 15px;background:rgba(255,255,255,.015)}
+  .card input{margin-top:4px;width:17px;height:17px;accent-color:var(--green);flex-shrink:0}
+  .card .t{font-weight:600;margin-bottom:2px}
+  .card .d{color:var(--muted);font-size:13px}
+  .card .d code{font-family:var(--mono);color:var(--amber);background:#05101f;padding:1px 5px;border-radius:4px}
+
+  .note{margin-top:14px;font-size:13px;color:var(--muted);border-left:3px solid var(--amber);padding:8px 14px;background:rgba(255,194,51,.05);border-radius:0 8px 8px 0}
+  .note b{color:var(--amber)}
+
+  /* ---- Finish ---- */
+  #finish{display:none;text-align:center;padding:30px;border:1px solid var(--line-strong);border-radius:16px;
+    background:linear-gradient(180deg,rgba(56,224,138,.07),var(--panel));margin-top:20px}
+  #finish.show{display:block}
+  #finish h2{font-size:26px;margin:0 0 6px}
+  #finish .big{font-family:var(--mono);font-size:46px;font-weight:800;color:var(--green);margin:6px 0}
+  #finish p{color:var(--muted);margin:4px 0}
+
+  footer{text-align:center;color:var(--muted);font-family:var(--mono);font-size:11px;letter-spacing:1px;margin-top:30px}
+
+  @media print{.hud,.sim-grid,.btn{display:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="brand">MAC280 · <b>Flight Check</b></div>
+    <div class="spacer"></div>
+    <div class="score-pill">Score <b id="scoreNow">0</b>/<span id="scoreMax">0</span></div>
+    <div class="timer" id="timer">60:00</div>
+    <button class="btn" id="startBtn">Start clock</button>
+    <button class="btn ghost" id="gradeBtn">Submit lab</button>
+  </div>
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="eyebrow">Bell-ringer · 60 minutes</div>
+    <h1>Pre-Flight Check</h1>
+    <p>You shipped the bird's <b style="color:var(--ink)">physics</b> and its <b style="color:var(--ink)">first C# script</b>. Before we extend it today, prove the controls are wired correctly — recall, debug, assemble, then tune a live bird.</p>
+    <div class="meta">
+      <span class="chip"><span>Rigidbody2D</span> · gravity</span>
+      <span class="chip"><span>Vector2</span> · velocity</span>
+      <span class="chip">if + <span>GetKeyDown</span></span>
+      <span class="chip">public <span>flapStrength</span></span>
+    </div>
+  </header>
+
+  <div class="rail" id="rail">
+    <div class="seg"><i></i></div><div class="seg"><i></i></div>
+    <div class="seg"><i></i></div><div class="seg"><i></i></div><div class="seg"><i></i></div>
+  </div>
+
+  <!-- PART 1 -->
+  <section class="part" data-part="0">
+    <div class="part-head">
+      <div class="part-num">01</div>
+      <div><h2>Systems Recall</h2><div class="sub">Fast checks on what each piece actually does</div></div>
+      <div class="mins">~10 min</div>
+    </div>
+    <div class="part-body" id="p1"></div>
+  </section>
+
+  <!-- PART 2 -->
+  <section class="part" data-part="1">
+    <div class="part-head">
+      <div class="part-num">02</div>
+      <div><h2>Debug the Bird</h2><div class="sub">Each snippet has one defect. Pick the fix.</div></div>
+      <div class="mins">~15 min</div>
+    </div>
+    <div class="part-body" id="p2"></div>
+  </section>
+
+  <!-- PART 3 -->
+  <section class="part" data-part="2">
+    <div class="part-head">
+      <div class="part-num">03</div>
+      <div><h2>Assemble BirdScript</h2><div class="sub">Fill every slot to rebuild the flap from scratch</div></div>
+      <div class="mins">~10 min</div>
+    </div>
+    <div class="part-body">
+      <p class="hint" style="color:var(--muted);font-size:13px;margin-top:0">Choose the token for each <span style="color:var(--amber);font-family:var(--mono)">▾</span> slot. Hit <b style="color:var(--cyan)">Check script</b> when every slot is set.</p>
+<pre class="code" id="assemble"><span class="kw">using</span> UnityEngine;
+
+<span class="kw">public class</span> <span class="ty">BirdScript</span> : MonoBehaviour
+{
+    <span class="kw">public</span> <span class="b" data-b="0"></span> myRigidBody;        <span class="cm">// drag the component here</span>
+    <span class="kw">public</span> <span class="b" data-b="1"></span> flapStrength;      <span class="cm">// shows up in the Inspector</span>
+
+    <span class="kw">void</span> <span class="b" data-b="2"></span>()                          <span class="cm">// runs every frame</span>
+    {
+        <span class="kw">if</span> ( Input.<span class="b" data-b="3"></span>(KeyCode.Space) <span class="b" data-b="4"></span> <span class="kw">true</span> )
+        {
+            myRigidBody.velocity = Vector2.<span class="b" data-b="5"></span> * flapStrength;
+        }
+    }
+}</pre>
+      <div class="sim-row">
+        <button class="btn" id="checkScript">Check script</button>
+        <span class="fb" id="scriptFb"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- PART 4 -->
+  <section class="part" data-part="3">
+    <div class="part-head">
+      <div class="part-num">04</div>
+      <div><h2>Physics Lab</h2><div class="sub">Tune gravity &amp; flapStrength — fly the live bird</div></div>
+      <div class="mins">~15 min</div>
+    </div>
+    <div class="part-body">
+      <div class="sim-grid">
+        <div>
+          <canvas id="game" width="520" height="360"></canvas>
+          <div class="sim-row">
+            <button class="btn" id="simStart">Play / Reset</button>
+            <span class="hint" style="margin:0;align-self:center">Tap canvas or press <b style="color:var(--amber)">Space</b> to flap</span>
+          </div>
+        </div>
+        <div class="ctrls">
+          <label>Gravity Scale <span class="val" id="gVal">1.0</span></label>
+          <input type="range" id="grav" min="0" max="4" step="0.1" value="1.4">
+          <label>flapStrength <span class="val" id="fVal">7.0</span></label>
+          <input type="range" id="flap" min="2" max="14" step="0.5" value="7">
+          <div style="border-top:1px solid var(--line);margin:6px 0 10px"></div>
+          <div class="read">myRigidBody.velocity.y <b id="rVel" class="up">0.0</b></div>
+          <div class="read">gravityScale (Rigidbody2D) <b id="rGrav">1.4</b></div>
+          <div class="read">pipes cleared <b id="rScore">0</b></div>
+          <div class="mission" id="m1"><span class="tag">MISSION A</span><br>Survive 8 seconds without crashing.</div>
+          <div class="mission" id="m2"><span class="tag">MISSION B</span><br>Clear 4 pipes in one run.</div>
+        </div>
+      </div>
+      <div class="note"><b>Read it like the lecture:</b> the slider feeds <code style="font-family:var(--mono)">flapStrength</code>, the flap sets <code style="font-family:var(--mono)">velocity = Vector2.up * flapStrength</code> on space, and Gravity Scale is the same Rigidbody2D field from Physics step 03. If the bird drops like a rock, your gravity is winning — raise flap or lower gravity, exactly as you'd tune it in the Inspector.</div>
+    </div>
+  </section>
+
+  <!-- PART 5 -->
+  <section class="part" data-part="4">
+    <div class="part-head">
+      <div class="part-num">05</div>
+      <div><h2>Push Further</h2><div class="sub">Two graded predictions + extensions to attempt in Unity</div></div>
+      <div class="mins">~10 min</div>
+    </div>
+    <div class="part-body">
+      <div id="p5"></div>
+      <div style="border-top:1px dashed var(--line);margin:8px 0 16px"></div>
+      <p class="hint" style="color:var(--muted);font-size:13px">Extensions — try these in your own Unity project. Check each when it works:</p>
+      <div class="chal">
+        <label class="card"><input type="checkbox"><div><div class="t">Cap the climb</div><div class="d">Stop the bird flying off-screen: after the flap, clamp upward speed so <code>velocity.y</code> never exceeds, say, <code>flapStrength</code>.</div></div></label>
+        <label class="card"><input type="checkbox"><div><div class="t">Two ways to flap</div><div class="d">Add a second condition so a <code>mouse click</code> flaps too — <code>Input.GetMouseButtonDown(0)</code> beside the space check.</div></div></label>
+        <label class="card"><input type="checkbox"><div><div class="t">Dive key</div><div class="d">Press <code>KeyCode.S</code> to push down: <code>velocity = Vector2.down * flapStrength</code>. Predict the sign before you test.</div></div></label>
+        <label class="card"><input type="checkbox"><div><div class="t">Tune from the Inspector only</div><div class="d">Find the flap that <em>feels</em> right by editing <code>flapStrength</code> in the Inspector while playing — never touch the script.</div></div></label>
+      </div>
+      <div class="note"><b>Unity 6 heads-up:</b> the lecture writes <code style="font-family:var(--mono)">myRigidBody.velocity</code>. In Unity 6 that property is renamed <code style="font-family:var(--mono)">linearVelocity</code> — <code style="font-family:var(--mono)">.velocity</code> still compiles but is deprecated. Question 5.2 covers this.</div>
+    </div>
+  </section>
+
+  <!-- Finish -->
+  <div id="finish">
+    <h2>Pre-flight complete</h2>
+    <div class="big" id="finalScore">0 / 0</div>
+    <p id="finalMsg">Cleared for today's build.</p>
+    <p id="finalTime"></p>
+  </div>
+
+  <footer>MAC280 · Game Programming · Prof. Khalid Kassou — single-file lab, works offline</footer>
+</div>
+
+<script>
+/* ---------------- DATA ---------------- */
+const PART1 = [
+  {stem:"Which method runs <b>once</b> when the script starts, and which runs <b>every frame</b>?",
+   opts:["Start() once · Update() every frame","Update() once · Start() every frame","Both run once","Both run every frame"],a:0,
+   ok:"Start() initializes once; Update() fires every frame — that's why flap logic lives in Update().",
+   no:"Re-check Scripting step 01: Start() runs once, Update() runs constantly."},
+  {stem:"What single component makes the bird fall under gravity?",
+   opts:["CircleCollider2D","Transform","Rigidbody2D","SpriteRenderer"],a:2,
+   ok:"Rigidbody2D turns the bird into a physics object affected by gravity.",
+   no:"Physics step 02 — it's Rigidbody2D. The collider only detects contact."},
+  {stem:"By default, Gravity Scale and Mass on a fresh Rigidbody2D are set to…",
+   opts:["0 and 0","1 and 1","10 and 1","1 and 10"],a:1,
+   ok:"Both default to 1. Raising Gravity Scale makes it fall faster.",
+   no:"Physics step 03 — both default to 1."},
+  {stem:"Why a <b>Circle</b> Collider for the bird (not a Box)?",
+   opts:["Circles are faster to compute","The bird sprite is circular, so the shape matches","Box colliders don't work in 2D","Circles ignore gravity"],a:1,
+   ok:"Match the collider to the sprite shape — the bird is round.",
+   no:"Physics step 06 — it's because the bird's shape is circular."},
+  {stem:"<code style='font-family:var(--mono);color:var(--amber)'>Vector2(0, -1)</code> moves the bird in which direction?",
+   opts:["Up","Down","Left","Right"],a:1,
+   ok:"No X change, negative Y = down. (0,1) would be up.",
+   no:"Scripting step 05 — negative Y means down."},
+  {stem:"What does the <b>public</b> modifier do to <code style='font-family:var(--mono);color:var(--amber)'>flapStrength</code>?",
+   opts:["Makes it run faster","Makes it appear in the Inspector to tweak","Hides it from Unity","Locks its value"],a:1,
+   ok:"public exposes the field in the Inspector — tune without editing code.",
+   no:"Scripting step 04/10 — public surfaces it in the Inspector."}
+];
+
+const PART2 = [
+  {stem:"This is meant to flap on space, but it throws an error / always fires. The bug?",
+   code:`<span class="kw">void</span> <span class="fn">Update</span>() {
+    <span class="kw">if</span> (Input.<span class="fn">GetKeyDown</span>(KeyCode.Space) <span style="color:var(--red)">=</span> <span class="kw">true</span>) {
+        myRigidBody.velocity = Vector2.up * flapStrength;
+    }
+}`,
+   opts:["Should use Vector2.down","Single <b>=</b> assigns — a condition needs <b>==</b>","Update should be Start","flapStrength must be an int"],a:1,
+   ok:"= assigns a value; == compares. Conditions must compare.",
+   no:"Scripting step 08 — single = vs double ==. Conditions need ==."},
+  {stem:"The bird flaps exactly once at launch, then never responds to space. Why?",
+   code:`<span class="kw">void</span> <span class="fn" style="color:var(--red)">Start</span>() {
+    <span class="kw">if</span> (Input.<span class="fn">GetKeyDown</span>(KeyCode.Space) == <span class="kw">true</span>) {
+        myRigidBody.velocity = Vector2.up * flapStrength;
+    }
+}`,
+   opts:["Input system is broken","The check is in Start() — it runs once, not per frame","Missing the collider","Vector2.up is wrong"],a:1,
+   ok:"Input must be polled every frame, so it belongs in Update(), not Start().",
+   no:"Start() runs once. Per-frame input belongs in Update()."},
+  {stem:"Code compiles, but the bird never moves on space. <code style='font-family:var(--mono);color:var(--amber)'>flapStrength</code> shows 0 in the Inspector. Most likely cause?",
+   code:`myRigidBody.velocity = Vector2.up * flapStrength; <span class="cm">// flapStrength = 0</span>`,
+   opts:["Vector2.up should be Vector2.right","Anything multiplied by 0 is 0 — set flapStrength above 0","Need a second Rigidbody2D","Space isn't a real key"],a:1,
+   ok:"up * 0 = (0,0). Set flapStrength to e.g. 7 in the Inspector.",
+   no:"Vector2.up * 0 = no movement. Raise flapStrength in the Inspector."},
+  {stem:"No <b>if</b> guard at all — what behavior results?",
+   code:`<span class="kw">void</span> <span class="fn">Update</span>() {
+    myRigidBody.velocity = Vector2.up * flapStrength;
+}`,
+   opts:["Bird only moves on space","Bird flies up forever, gravity never wins","Nothing happens","Bird falls faster"],a:1,
+   ok:"Every frame re-sets upward velocity, so it climbs nonstop — that's why we add the if-gate.",
+   no:"Scripting step 06/07 — with no gate it climbs every frame forever."},
+  {stem:"You dragged nothing into the <b>My Rigid Body</b> slot. What happens at play?",
+   code:`<span class="kw">public</span> <span class="ty">Rigidbody2D</span> myRigidBody; <span class="cm">// slot left empty</span>`,
+   opts:["Auto-connects itself","NullReferenceException — the reference points to nothing","Bird still flaps fine","Compile error"],a:1,
+   ok:"An unassigned reference is null; using it throws a NullReferenceException at runtime.",
+   no:"Scripting step 04 — an empty reference is null and errors when used."}
+];
+
+// Assemble dropdown options + answers
+const SLOTS = [
+  {opts:["Rigidbody2D","CircleCollider2D","Transform","GameObject"],a:"Rigidbody2D"},
+  {opts:["float","int","bool","string"],a:"float"},
+  {opts:["Update","Start","Awake","Main"],a:"Update"},
+  {opts:["GetKeyDown","GetKey","KeyPress","OnKey"],a:"GetKeyDown"},
+  {opts:["==","=","=>","!="],a:"=="},
+  {opts:["up","down","left","right"],a:"up"}
+];
+
+const PART5 = [
+  {stem:"With Gravity Scale = 2 and flapStrength = 5, compared to Gravity Scale = 1, the bird will…",
+   opts:["Rise more easily","Fall faster between flaps, so you must flap more often","Stop responding to space","Ignore gravity"],a:1,
+   ok:"Doubling Gravity Scale doubles the downward pull — same flap, harder to stay up.",
+   no:"Higher Gravity Scale = faster fall, so flaps must come more often.",num:"5.1"},
+  {stem:"Unity 6 deprecates <code style='font-family:var(--mono);color:var(--amber)'>Rigidbody2D.velocity</code>. The current name is…",
+   opts:["linearVelocity","speed","movement","velocity2D"],a:0,
+   ok:"In Unity 6 it's linearVelocity (.velocity still works but is deprecated).",
+   no:"It's linearVelocity in Unity 6 — see the note above.",num:"5.2"}
+];
+
+/* ---------------- RENDER ---------------- */
+let MAX = 0, SCORE = 0;
+const scoreNow=document.getElementById('scoreNow');
+function bump(n){SCORE+=n; scoreNow.textContent=SCORE;}
+
+function mountMCQ(list,id,prefix){
+  const mount=document.getElementById(id);
+  list.forEach((q,i)=>{
+    MAX++;
+    const wrap=document.createElement('div'); wrap.className='q'; wrap.dataset.gid=id;
+    const n=q.num?q.num:(prefix+'.'+(i+1));
+    let h=`<div class="stem"><span class="n">${n}</span>${q.stem}</div>`;
+    if(q.code) h+=`<pre class="code">${q.code}</pre>`;
+    h+=`<div class="opts">`;
+    q.opts.forEach((o,j)=>{h+=`<div class="opt" data-i="${j}"><span class="mk">${String.fromCharCode(65+j)}</span><span>${o}</span></div>`;});
+    h+=`</div><div class="fb"></div>`;
+    wrap.innerHTML=h;
+    const opts=wrap.querySelectorAll('.opt'),fb=wrap.querySelector('.fb');
+    opts.forEach(op=>op.addEventListener('click',()=>{
+      if(wrap.dataset.done)return; wrap.dataset.done='1';
+      const pick=+op.dataset.i,right=pick===q.a;
+      opts.forEach((o,k)=>{o.classList.add('locked');
+        if(k===q.a)o.classList.add('correct');
+        if(k===pick&&!right)o.classList.add('wrong');});
+      fb.className='fb show '+(right?'good':'bad');
+      fb.innerHTML=(right?'✓ ':'✗ ')+(right?q.ok:q.no);
+      if(right)bump(1);
+      updateRail();
+    }));
+    mount.appendChild(wrap);
+  });
+}
+mountMCQ(PART1,'p1','1'); mountMCQ(PART2,'p2','2'); mountMCQ(PART5,'p5','5');
+document.getElementById('scoreMax').textContent=MAX+1; // +1 for assemble block
+
+/* ---------- ASSEMBLE dropdowns ---------- */
+const blanks=document.querySelectorAll('#assemble .b');
+blanks.forEach(b=>{
+  const idx=+b.dataset.b; const sel=document.createElement('select'); sel.className='blank';
+  const def=document.createElement('option'); def.textContent='▾'; def.value=''; sel.appendChild(def);
+  // shuffle
+  const o=[...SLOTS[idx].opts].sort(()=>Math.random()-.5);
+  o.forEach(t=>{const op=document.createElement('option');op.value=t;op.textContent=t;sel.appendChild(op);});
+  b.replaceWith(sel); sel.dataset.b=idx;
+});
+let assembleScored=false;
+document.getElementById('checkScript').addEventListener('click',()=>{
+  const sels=document.querySelectorAll('#assemble select');
+  let allRight=true,filled=true;
+  sels.forEach(s=>{
+    const idx=+s.dataset.b;
+    if(!s.value){filled=false;return;}
+    if(s.value===SLOTS[idx].a){s.className='blank ok';}
+    else{s.className='blank no';allRight=false;}
+  });
+  const fb=document.getElementById('scriptFb');
+  fb.className='fb show '+(allRight&&filled?'good':'bad');
+  if(!filled){fb.innerHTML='Fill every slot first.';return;}
+  if(allRight){fb.innerHTML='✓ Compiles &amp; flaps. That\'s the working BirdScript.'; if(!assembleScored){assembleScored=true;bump(1);}}
+  else{fb.innerHTML='✗ Red slots are wrong — fix them and check again.';}
+  updateRail();
+});
+
+/* ---------- TIMER ---------- */
+let secs=60*60, tick=null, started=false;
+const tEl=document.getElementById('timer');
+function fmt(s){const m=Math.floor(Math.abs(s)/60),x=Math.abs(s)%60;return (s<0?'+':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0');}
+document.getElementById('startBtn').addEventListener('click',e=>{
+  if(started){clearInterval(tick);started=false;e.target.textContent='Resume';return;}
+  started=true;e.target.textContent='Pause';
+  tick=setInterval(()=>{secs--;tEl.textContent=fmt(secs);
+    tEl.classList.toggle('warn',secs<=600&&secs>0);
+    tEl.classList.toggle('over',secs<=0);},1000);
+});
+
+/* ---------- RAIL / PROGRESS ---------- */
+function updateRail(){
+  // part completion ratios
+  const ratios=[];
+  document.querySelectorAll('section.part').forEach((sec)=>{
+    const qs=sec.querySelectorAll('.q'); 
+    if(qs.length){let d=0;qs.forEach(q=>{if(q.dataset.done)d++;});ratios.push(d/qs.length);}
+    else if(sec.querySelector('#assemble')){ratios.push(assembleScored?1:0);}
+    else if(sec.querySelector('#game')){ratios.push((mDone[0]&&mDone[1])?1:(mDone[0]||mDone[1]?.5:0));}
+    else ratios.push(0);
+  });
+  const segs=document.querySelectorAll('#rail .seg i');
+  ratios.forEach((r,i)=>{if(segs[i])segs[i].style.width=(r*100)+'%';});
+}
+
+/* ---------- SUBMIT ---------- */
+document.getElementById('gradeBtn').addEventListener('click',()=>{
+  // auto-reveal unanswered MCQs as missed (don't award)
+  const fin=document.getElementById('finish');
+  document.getElementById('finalScore').textContent=SCORE+' / '+(MAX+1);
+  const pct=SCORE/(MAX+1);
+  let msg='Solid pre-flight — you\'re cleared for today\'s build.';
+  if(pct<.5) msg='Rewind the two lectures on the slots you missed, then you\'re set.';
+  else if(pct<.8) msg='Good — glance back at any red items before we extend the script.';
+  document.getElementById('finalMsg').textContent=msg;
+  document.getElementById('finalTime').textContent='Time on clock: '+(started||secs<3600?fmt(secs):'not started');
+  fin.classList.add('show'); fin.scrollIntoView({behavior:'smooth'});
+});
+
+/* ---------- SIMULATOR ---------- */
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const gravS=document.getElementById('grav'),flapS=document.getElementById('flap');
+const gVal=document.getElementById('gVal'),fVal=document.getElementById('fVal');
+const rVel=document.getElementById('rVel'),rGrav=document.getElementById('rGrav'),rScore=document.getElementById('rScore');
+let mDone=[false,false];
+let bird,pipes,running=false,last=0,score=0,survived=0,spawnT=0,raf=null;
+const G=900; // base px/s^2 scaled by gravityScale
+
+function reset(){
+  bird={x:120,y:cv.height/2,vy:0,r:13};
+  pipes=[]; score=0; survived=0; spawnT=0; running=true;
+  rScore.textContent='0';
+  if(!raf){last=performance.now();raf=requestAnimationFrame(loop);}
+}
+function flap(){ if(!running)return; bird.vy = -(+flapS.value)*60; }
+function spawnPipe(){
+  const gap=120, top=40+Math.random()*(cv.height-gap-80);
+  pipes.push({x:cv.width+20,top:top,gap:gap,passed:false});
+}
+function loop(t){
+  const dt=Math.min((t-last)/1000,0.033); last=t;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  // grid backdrop
+  ctx.strokeStyle='rgba(46,230,214,.08)';ctx.lineWidth=1;
+  for(let x=0;x<cv.width;x+=34){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,cv.height);ctx.stroke();}
+  for(let y=0;y<cv.height;y+=34){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cv.width,y);ctx.stroke();}
+
+  if(running){
+    const gs=+gravS.value;
+    bird.vy += G*gs*dt;
+    bird.y  += bird.vy*dt;
+    survived+=dt; spawnT+=dt;
+    if(spawnT>1.8){spawnT=0;spawnPipe();}
+    pipes.forEach(p=>p.x-=160*dt);
+    pipes=pipes.filter(p=>p.x>-50);
+    // collisions + scoring
+    let dead=false;
+    if(bird.y>cv.height-bird.r||bird.y<bird.r)dead=true;
+    pipes.forEach(p=>{
+      if(bird.x+bird.r>p.x&&bird.x-bird.r<p.x+34){
+        if(bird.y-bird.r<p.top||bird.y+bird.r>p.top+p.gap)dead=true;
+      }
+      if(!p.passed&&p.x+34<bird.x-bird.r){p.passed=true;score++;rScore.textContent=score;}
+    });
+    if(survived>=8&&!mDone[0]){mDone[0]=true;document.getElementById('m1').classList.add('done');updateRail();}
+    if(score>=4&&!mDone[1]){mDone[1]=true;document.getElementById('m2').classList.add('done');updateRail();}
+    if(dead){running=false;}
+  }
+  // draw pipes
+  pipes.forEach(p=>{
+    ctx.fillStyle='rgba(56,224,138,.85)';
+    ctx.fillRect(p.x,0,34,p.top);
+    ctx.fillRect(p.x,p.top+p.gap,34,cv.height-(p.top+p.gap));
+    ctx.fillStyle='rgba(56,224,138,.4)';
+    ctx.fillRect(p.x-3,p.top-8,40,8);
+    ctx.fillRect(p.x-3,p.top+p.gap,40,8);
+  });
+  // draw bird
+  ctx.beginPath();ctx.arc(bird.x,bird.y,bird.r,0,7);
+  ctx.fillStyle=running?'#ffc233':'#ff5d78';ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.4)';ctx.stroke();
+  ctx.fillStyle='#04101f';ctx.beginPath();ctx.arc(bird.x+5,bird.y-4,2.5,0,7);ctx.fill();
+  // velocity arrow
+  ctx.strokeStyle=bird.vy<0?'#38e08a':'#ff5d78';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(bird.x,bird.y);ctx.lineTo(bird.x,bird.y+bird.vy*0.06);ctx.stroke();
+  if(!running){
+    ctx.fillStyle='rgba(4,16,31,.66)';ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#e8eefc';ctx.font='600 18px Segoe UI, sans-serif';ctx.textAlign='center';
+    ctx.fillText(score>0||survived>0?'Crashed · pipes cleared: '+score:'Press Play / Reset to launch',cv.width/2,cv.height/2-6);
+    ctx.fillStyle='#8fa3c8';ctx.font='13px Segoe UI, sans-serif';
+    ctx.fillText('Tune the sliders, then Play / Reset',cv.width/2,cv.height/2+18);
+    ctx.textAlign='start';
+  }
+  // readouts (display up as positive)
+  const upVel=(-bird.vy/60);
+  rVel.textContent=upVel.toFixed(1); rVel.className=upVel>=0?'up':'dn';
+  raf=requestAnimationFrame(loop);
+}
+gravS.addEventListener('input',()=>{gVal.textContent=(+gravS.value).toFixed(1);rGrav.textContent=(+gravS.value).toFixed(1);});
+flapS.addEventListener('input',()=>{fVal.textContent=(+flapS.value).toFixed(1);});
+document.getElementById('simStart').addEventListener('click',reset);
+cv.addEventListener('pointerdown',e=>{e.preventDefault();flap();});
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault(); if(!running&&!raf){/*noop*/} flap();}
+});
+// init readouts
+gVal.textContent=(+gravS.value).toFixed(1);rGrav.textContent=(+gravS.value).toFixed(1);fVal.textContent=(+flapS.value).toFixed(1);
+// draw idle frame
+running=false;bird={x:120,y:cv.height/2,vy:0,r:13};pipes=[];last=performance.now();raf=requestAnimationFrame(loop);
+updateRail();
+</script>
+</body>
+</html>
