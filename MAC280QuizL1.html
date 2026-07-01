@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MISSION: DEBUG THE BIRD — MAC280 Diagnostic Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-900:#081027; --navy-800:#0d1a3d; --navy-700:#122350; --navy-650:#16294f;
+    --navy-600:#1c3568; --line:#26407e;
+    --yellow:#ffd23f; --yellow-soft:#ffe488; --amber:#ffb020;
+    --trace:#34c6d6;
+    --ink:#eaf0ff; --muted:#93a6d6; --muted-2:#6d80b3;
+    --ok:#37d99a; --bad:#ff6b6b; --warn:#ffb84d;
+    --card:#0f1e46; --card-2:#0c1838;
+    --radius:14px;
+    --disp:'Chakra Petch',system-ui,sans-serif;
+    --body:'Inter',system-ui,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--body); color:var(--ink); line-height:1.55;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(52,198,214,.10), transparent 60%),
+      radial-gradient(900px 500px at 5% 110%, rgba(255,210,63,.08), transparent 60%),
+      linear-gradient(180deg,var(--navy-900),var(--navy-800));
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  /* PCB grid + solder pads */
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.5;
+    background-image:
+      linear-gradient(rgba(38,64,126,.20) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(38,64,126,.20) 1px,transparent 1px),
+      radial-gradient(circle, rgba(52,198,214,.14) 1.4px, transparent 1.6px);
+    background-size:34px 34px,34px 34px,68px 68px;
+    background-position:0 0,0 0,17px 17px;
+    mask-image:radial-gradient(120% 100% at 50% 0%,#000 55%,transparent 100%);
+  }
+  .wrap{position:relative; z-index:1; max-width:960px; margin:0 auto; padding:22px 18px 90px}
+  a{color:var(--trace)}
+  h1,h2,h3{font-family:var(--disp); letter-spacing:.3px; line-height:1.15; margin:0}
+  code,.mono{font-family:var(--mono)}
+  .hidden{display:none !important}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:relative; z-index:1; display:flex; align-items:center; gap:14px;
+    max-width:960px; margin:0 auto; padding:16px 18px 6px; flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:center; gap:11px; margin-right:auto}
+  .chip{
+    width:40px;height:40px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(140deg,var(--yellow),var(--amber));
+    color:#3a2600; font-family:var(--disp); font-weight:700; font-size:19px;
+    box-shadow:0 0 0 1px rgba(255,210,63,.35), 0 8px 22px rgba(255,176,32,.22);
+  }
+  .brand small{display:block; color:var(--muted); font-size:11.5px; letter-spacing:2px; text-transform:uppercase}
+  .brand b{font-family:var(--disp); font-size:15px; letter-spacing:.5px}
+  .nav{display:flex; gap:8px}
+  .nav button{
+    font-family:var(--disp); font-size:12.5px; letter-spacing:.6px; text-transform:uppercase;
+    color:var(--muted); background:transparent; border:1px solid var(--line);
+    padding:8px 12px; border-radius:9px; cursor:pointer; transition:.15s;
+  }
+  .nav button:hover{color:var(--ink); border-color:var(--trace)}
+  .nav button.active{color:#08122c; background:var(--yellow); border-color:var(--yellow)}
+
+  /* ---------- Cards / panels ---------- */
+  .panel{
+    background:linear-gradient(180deg,var(--card),var(--card-2));
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px; margin:16px 0;
+    box-shadow:0 18px 40px rgba(3,8,24,.45);
+  }
+  .eyebrow{font-family:var(--disp); font-size:12px; letter-spacing:3px; text-transform:uppercase; color:var(--yellow); margin-bottom:8px}
+  .lead{color:var(--muted); font-size:15px}
+
+  /* ---------- Hero ---------- */
+  .hero{position:relative; overflow:hidden}
+  .hero .scan{
+    position:absolute; left:0; right:0; top:0; height:2px;
+    background:linear-gradient(90deg,transparent,var(--trace),transparent);
+    animation:scan 3.4s linear infinite; opacity:.7;
+  }
+  @keyframes scan{0%{transform:translateY(0)}100%{transform:translateY(320px)}}
+  .hero h1{font-size:clamp(28px,5.5vw,44px); font-weight:700}
+  .hero h1 .g{color:var(--yellow)}
+  .metarow{display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
+  .tag{
+    font-family:var(--mono); font-size:12px; color:var(--muted);
+    border:1px solid var(--line); border-radius:8px; padding:6px 10px; background:rgba(52,198,214,.05);
+  }
+  .tag b{color:var(--ink)}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    font-family:var(--disp); letter-spacing:.6px; text-transform:uppercase; font-size:14px;
+    border:none; border-radius:11px; padding:14px 20px; cursor:pointer; transition:.15s; font-weight:600;
+  }
+  .btn-primary{background:linear-gradient(140deg,var(--yellow),var(--amber)); color:#33220a; box-shadow:0 10px 24px rgba(255,176,32,.28)}
+  .btn-primary:hover{transform:translateY(-1px)}
+  .btn-ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--trace)}
+  .btn:disabled{opacity:.45; cursor:not-allowed; transform:none}
+  .field{
+    width:100%; font-family:var(--mono); font-size:15px; color:var(--ink);
+    background:var(--navy-900); border:1px solid var(--line); border-radius:10px; padding:13px 14px;
+  }
+  .field:focus{outline:none; border-color:var(--trace); box-shadow:0 0 0 3px rgba(52,198,214,.15)}
+  label.lbl{display:block; font-family:var(--disp); font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin:0 0 8px}
+
+  /* ---------- Sticky HUD (timer + progress) ---------- */
+  .hud{
+    position:sticky; top:0; z-index:5; margin:0 0 8px;
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    background:linear-gradient(180deg,rgba(9,17,42,.96),rgba(9,17,42,.86));
+    backdrop-filter:blur(8px);
+    border:1px solid var(--line); border-radius:12px; padding:12px 16px;
+  }
+  .timer{font-family:var(--mono); font-size:22px; font-weight:700; letter-spacing:1px; color:var(--yellow); min-width:112px}
+  .timer.warn{color:var(--warn); animation:pulse 1s infinite}
+  .timer.crit{color:var(--bad); animation:pulse .6s infinite}
+  @keyframes pulse{50%{opacity:.55}}
+  .hud .who{font-size:13px; color:var(--muted)}
+  .hud .who b{color:var(--ink)}
+  .nodes{display:flex; align-items:center; gap:0; margin-left:auto}
+  .node{display:flex; align-items:center}
+  .dot{
+    width:26px;height:26px;border-radius:7px; display:grid; place-items:center;
+    font-family:var(--disp); font-size:12px; font-weight:700;
+    background:var(--navy-700); border:1px solid var(--line); color:var(--muted-2);
+  }
+  .dot.done{background:var(--trace); color:#04212a; border-color:var(--trace)}
+  .trace{width:14px;height:2px;background:var(--line)}
+  .trace.on{background:var(--trace)}
+
+  /* ---------- Station ---------- */
+  .station{scroll-margin-top:90px}
+  .st-head{display:flex; align-items:baseline; gap:12px; margin-bottom:4px}
+  .st-num{font-family:var(--disp); font-size:13px; color:var(--navy-900); background:var(--yellow); border-radius:6px; padding:3px 8px; font-weight:700}
+  .st-title{font-size:22px}
+  .st-pts{margin-left:auto; font-family:var(--mono); font-size:12px; color:var(--muted)}
+  .st-sub{color:var(--muted); font-size:14.5px; margin:6px 0 18px}
+
+  .q{border-top:1px solid rgba(38,64,126,.5); padding:16px 0}
+  .q:first-of-type{border-top:none; padding-top:4px}
+  .q-prompt{font-size:15px; margin-bottom:12px}
+  .q-prompt .sym{color:var(--yellow); font-weight:600}
+  pre.snip{
+    font-family:var(--mono); font-size:13px; line-height:1.6; color:#d8e4ff;
+    background:#070f27; border:1px solid var(--line); border-left:3px solid var(--trace);
+    border-radius:9px; padding:13px 15px; margin:10px 0 14px; overflow-x:auto; white-space:pre;
+  }
+  pre.snip .cm{color:#5f78b0}
+  pre.snip .kw{color:var(--yellow)}
+  pre.snip .fn{color:var(--trace)}
+
+  .opts{display:flex; flex-direction:column; gap:9px}
+  .opt{
+    display:flex; align-items:flex-start; gap:11px; cursor:pointer;
+    border:1px solid var(--line); border-radius:10px; padding:11px 13px; transition:.12s;
+    background:rgba(28,53,104,.14); font-size:14.5px;
+  }
+  .opt:hover{border-color:var(--trace); background:rgba(52,198,214,.07)}
+  .opt input{margin-top:2px; accent-color:var(--yellow); width:16px; height:16px; flex:none}
+  .opt.sel{border-color:var(--yellow); background:rgba(255,210,63,.10)}
+  .opt.locked{cursor:default; opacity:.92}
+  .opt .mono{font-size:13px}
+
+  /* review markers */
+  .opt.correct{border-color:var(--ok); background:rgba(55,217,154,.12)}
+  .opt.wrong{border-color:var(--bad); background:rgba(255,107,107,.12)}
+  .rev{font-family:var(--mono); font-size:12px; margin-top:8px; display:flex; align-items:center; gap:7px}
+  .rev.good{color:var(--ok)} .rev.bad{color:var(--bad)}
+
+  /* Station 2 ordering */
+  .order{display:flex; flex-direction:column; gap:8px}
+  .row{
+    display:flex; align-items:center; gap:10px; background:#070f27; border:1px solid var(--line);
+    border-radius:9px; padding:9px 11px;
+  }
+  .row .idx{font-family:var(--disp); color:var(--muted-2); width:20px; text-align:center; flex:none}
+  .row .txt{font-family:var(--mono); font-size:12.5px; color:#d8e4ff; flex:1; overflow-x:auto; white-space:pre}
+  .row .mv{display:flex; flex-direction:column; gap:3px; flex:none}
+  .mv button{
+    font-family:var(--mono); font-size:11px; line-height:1; background:var(--navy-700);
+    border:1px solid var(--line); color:var(--ink); border-radius:6px; padding:4px 7px; cursor:pointer;
+  }
+  .mv button:hover{border-color:var(--trace)}
+  .mv button:disabled{opacity:.3; cursor:not-allowed}
+  .row.ok{border-color:var(--ok)} .row.no{border-color:var(--bad)}
+
+  /* selects for station 5 */
+  .sel-wrap{display:flex; flex-direction:column; gap:14px}
+  .sel-wrap .lbl2{font-size:13px; color:var(--muted); margin-bottom:6px; font-weight:600}
+  select.field{font-family:var(--mono); font-size:13px; appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%; background-size:5px 5px,5px 5px; background-repeat:no-repeat;}
+
+  .callout{border:1px dashed var(--line); border-left:3px solid var(--yellow); border-radius:9px; padding:12px 14px; background:rgba(255,210,63,.05); font-size:13.5px; color:var(--muted); margin:14px 0}
+  .callout b{color:var(--yellow)}
+
+  .submitbar{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:8px}
+  .savedhint{font-family:var(--mono); font-size:12px; color:var(--muted-2)}
+  .savedhint.on{color:var(--ok)}
+
+  /* ---------- Result / Receipt ---------- */
+  .scorebig{font-family:var(--disp); font-size:64px; font-weight:700; line-height:1; color:var(--yellow)}
+  .scorebig small{font-size:24px; color:var(--muted)}
+  .bdgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:18px 0}
+  .bd{background:#070f27; border:1px solid var(--line); border-radius:10px; padding:12px}
+  .bd .n{font-family:var(--disp); font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted)}
+  .bd .v{font-family:var(--mono); font-size:20px; color:var(--ink); margin-top:4px}
+  .bd .v small{color:var(--muted-2); font-size:13px}
+
+  .receipt{
+    background:
+      repeating-linear-gradient(180deg,transparent 0 26px,rgba(38,64,126,.16) 26px 27px),
+      linear-gradient(180deg,#0b1738,#0a1430);
+    border:1px solid var(--line); border-radius:12px; padding:0; overflow:hidden; margin:6px 0;
+  }
+  .receipt .rhead{
+    background:linear-gradient(140deg,var(--yellow),var(--amber)); color:#33220a; padding:14px 18px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .receipt .rhead b{font-family:var(--disp); letter-spacing:.5px}
+  .receipt .rbody{padding:16px 18px}
+  .rline{display:flex; justify-content:space-between; gap:14px; padding:6px 0; border-bottom:1px dashed rgba(38,64,126,.5); font-size:14px}
+  .rline:last-child{border-bottom:none}
+  .rline .k{color:var(--muted); font-family:var(--disp); font-size:12px; letter-spacing:1px; text-transform:uppercase}
+  .rline .v{font-family:var(--mono); color:var(--ink); text-align:right}
+  .rcode{
+    font-family:var(--mono); font-size:22px; letter-spacing:2px; color:var(--yellow);
+    background:#070f27; border:1px dashed var(--yellow); border-radius:9px; padding:14px; text-align:center; margin:14px 0 8px; word-break:break-all;
+  }
+  .portable{font-family:var(--mono); font-size:11px; color:var(--muted-2); background:#070f27; border:1px solid var(--line); border-radius:8px; padding:10px; word-break:break-all; user-select:all}
+  details.foldable summary{cursor:pointer; font-family:var(--disp); font-size:12px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin-top:10px}
+
+  /* ---------- Dashboard ---------- */
+  table{width:100%; border-collapse:collapse; margin-top:8px; font-size:14px}
+  th,td{text-align:left; padding:11px 12px; border-bottom:1px solid var(--line)}
+  th{font-family:var(--disp); font-size:11px; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted)}
+  td .mono{font-size:12.5px}
+  .gradepill{font-family:var(--mono); font-weight:700; padding:3px 10px; border-radius:20px; font-size:13px}
+  .g-a{background:rgba(55,217,154,.15); color:var(--ok)}
+  .g-b{background:rgba(255,210,63,.15); color:var(--yellow)}
+  .g-c{background:rgba(255,176,32,.15); color:var(--amber)}
+  .g-d{background:rgba(255,107,107,.15); color:var(--bad)}
+  .warnflag{color:var(--bad); font-size:12px}
+  .stat3{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:6px 0 14px}
+  .stat3 .s{background:#070f27; border:1px solid var(--line); border-radius:10px; padding:14px}
+  .stat3 .s .n{font-family:var(--disp); font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted)}
+  .stat3 .s .v{font-family:var(--mono); font-size:26px; color:var(--yellow)}
+  .msg{font-size:13px; margin-top:10px; min-height:18px}
+  .msg.err{color:var(--bad)} .msg.ok{color:var(--ok)}
+
+  .foot{text-align:center; color:var(--muted-2); font-size:12px; margin-top:30px; font-family:var(--mono)}
+  @media(max-width:560px){
+    .nav button{padding:7px 9px; font-size:11px}
+    .hud{gap:10px} .timer{font-size:19px}
+    .scorebig{font-size:48px}
+    .stat3{grid-template-columns:1fr}
+    .st-pts{width:100%; margin:0}
+  }
+  @media (prefers-reduced-motion:reduce){ .hero .scan{animation:none} .timer.warn,.timer.crit{animation:none} }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="chip">B</div>
+    <div><small>MAC280 · Game Programming</small><b>Bird Diagnostic Lab</b></div>
+  </div>
+  <div class="nav">
+    <button id="nav-lab" class="active" onclick="go('lab')">Lab</button>
+    <button id="nav-grade" onclick="go('lookup')">Check grade</button>
+    <button id="nav-dash" onclick="go('dash')">Instructor</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ================= LANDING ================= -->
+  <section id="screen-landing">
+    <div class="panel hero">
+      <div class="scan"></div>
+      <div class="eyebrow">Engineering Diagnostic · Mission Brief</div>
+      <h1>MISSION: <span class="g">Debug the Bird</span></h1>
+      <p class="lead" style="margin-top:12px; max-width:640px">
+        A junior developer shipped a broken Flappy Bird build. You are the Lead Gameplay Engineer.
+        Across <b style="color:var(--ink)">5 stations</b> you'll diagnose faults, rebuild the script, predict physics,
+        hunt bugs, and engineer a new feature. There is no single button to press — read the symptoms,
+        reason from cause to effect, and defend every choice.
+      </p>
+      <div class="metarow">
+        <span class="tag"><b>5</b> stations</span>
+        <span class="tag"><b>100</b> points</span>
+        <span class="tag">⏱ <b>2:00:00</b> time limit</span>
+        <span class="tag">Engine: <b>Unity 6</b></span>
+        <span class="tag">Auto-graded</span>
+      </div>
+
+      <div class="callout" style="margin-top:20px">
+        <b>Before you start.</b> This lab uses <b>Unity 6</b> conventions. The property that was called
+        <code>velocity</code> in the video walkthroughs is now <code>linearVelocity</code> — that rename is fair game.
+        The 2-hour timer starts the moment you press <b>Begin</b> and keeps running even if you close the tab.
+        Your work autosaves. Once you submit, <b>answers lock permanently</b>.
+      </div>
+
+      <div style="margin-top:18px; max-width:420px">
+        <label class="lbl" for="name">Enter your name to begin</label>
+        <input id="name" class="field" placeholder="e.g. Sara Bennani" autocomplete="off">
+        <div id="landing-msg" class="msg err"></div>
+        <button class="btn btn-primary" style="margin-top:12px; width:100%" onclick="beginLab()">Begin mission — start 2-hour timer</button>
+      </div>
+    </div>
+    <div class="foot">Instructor: Prof. Khalid Kassou · Mathematics, Engineering & Computer Science · LaGuardia Community College (CUNY)</div>
+  </section>
+
+  <!-- ================= LAB ================= -->
+  <section id="screen-lab" class="hidden">
+    <div class="hud">
+      <div id="timer" class="timer">2:00:00</div>
+      <div class="who">Engineer: <b id="who-name">—</b></div>
+      <div class="nodes" id="nodes"></div>
+    </div>
+
+    <div id="stations"></div>
+
+    <div class="panel">
+      <h3 style="font-size:19px; margin-bottom:6px">Submit for grading</h3>
+      <p class="st-sub" style="margin-bottom:14px">
+        Answers are graded instantly. After submitting you'll receive a <b style="color:var(--yellow)">receipt code</b> —
+        keep it: it's how you (and the instructor) look up your grade. <b>Submission is final.</b>
+      </p>
+      <div class="submitbar">
+        <button class="btn btn-primary" onclick="confirmSubmit()">Lock &amp; submit lab</button>
+        <span id="answered-count" class="savedhint"></span>
+        <span id="saved-hint" class="savedhint" style="margin-left:auto">Progress autosaved ✓</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RESULT / RECEIPT ================= -->
+  <section id="screen-result" class="hidden">
+    <div class="panel hero">
+      <div class="eyebrow">Mission Report</div>
+      <div style="display:flex; align-items:flex-end; gap:16px; flex-wrap:wrap">
+        <div class="scorebig" id="res-score">0<small>/100</small></div>
+        <div id="res-grade" style="font-family:var(--disp); font-size:22px; color:var(--muted); padding-bottom:8px"></div>
+      </div>
+      <div class="bdgrid" id="res-breakdown"></div>
+    </div>
+
+    <div class="panel">
+      <div class="eyebrow">Your receipt</div>
+      <div class="receipt">
+        <div class="rhead"><b>MAC280 · LAB RECEIPT</b><span class="mono" style="font-size:12px">✓ SUBMITTED</span></div>
+        <div class="rbody">
+          <div class="rline"><span class="k">Student</span><span class="v" id="rc-name">—</span></div>
+          <div class="rline"><span class="k">Instructor</span><span class="v">Prof. Khalid Kassou</span></div>
+          <div class="rline"><span class="k">Course</span><span class="v">MAC280 · Game Programming</span></div>
+          <div class="rline"><span class="k">Assignment</span><span class="v">Bird Diagnostic Lab</span></div>
+          <div class="rline"><span class="k">Submitted</span><span class="v" id="rc-sub">—</span></div>
+          <div class="rline"><span class="k">Grades posted by</span><span class="v" id="rc-due">—</span></div>
+          <div class="rline"><span class="k">Score</span><span class="v" id="rc-score">—</span></div>
+          <div class="rcode" id="rc-code">—</div>
+          <p class="savedhint" style="text-align:center; margin:0">Show this receipt code under “Check grade” to view your breakdown any time.</p>
+          <details class="foldable">
+            <summary>Portable result code (for cross-device / instructor import)</summary>
+            <p class="savedhint" style="margin:8px 0 6px">If you took this on a different computer than your instructor's dashboard, send them this code so it can be imported:</p>
+            <div class="portable" id="rc-portable">—</div>
+          </details>
+        </div>
+      </div>
+      <button class="btn btn-ghost" style="margin-top:14px" onclick="copyReceipt()">Copy receipt code</button>
+      <span id="copy-msg" class="savedhint" style="margin-left:10px"></span>
+    </div>
+  </section>
+
+  <!-- ================= LOOKUP ================= -->
+  <section id="screen-lookup" class="hidden">
+    <div class="panel">
+      <div class="eyebrow">Grade lookup</div>
+      <h2 style="font-size:24px; margin-bottom:8px">Check your grade</h2>
+      <p class="st-sub">Enter the receipt code you received when you submitted (for example <span class="mono">BIRD-SARA-4821</span>).</p>
+      <label class="lbl" for="lookup-input">Receipt code</label>
+      <input id="lookup-input" class="field" placeholder="BIRD-YOURNAME-####" autocomplete="off">
+      <div id="lookup-msg" class="msg err"></div>
+      <button class="btn btn-primary" style="margin-top:12px" onclick="lookupGrade()">Reveal grade</button>
+      <div id="lookup-result" style="margin-top:18px"></div>
+    </div>
+  </section>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section id="screen-dash" class="hidden">
+    <div id="dash-gate" class="panel" style="max-width:440px; margin-left:auto; margin-right:auto">
+      <div class="eyebrow">Restricted</div>
+      <h2 style="font-size:24px; margin-bottom:8px">Instructor dashboard</h2>
+      <p class="st-sub">Enter the instructor password to view the class roster and grades.</p>
+      <label class="lbl" for="dash-pass">Password</label>
+      <input id="dash-pass" class="field" type="password" placeholder="••••" onkeydown="if(event.key==='Enter')unlockDash()">
+      <div id="dash-msg" class="msg err"></div>
+      <button class="btn btn-primary" style="margin-top:12px; width:100%" onclick="unlockDash()">Unlock</button>
+    </div>
+
+    <div id="dash-body" class="hidden">
+      <div class="panel">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap">
+          <div class="eyebrow" style="margin:0">Class roster · MAC280 Bird Diagnostic Lab</div>
+          <div style="margin-left:auto; display:flex; gap:8px">
+            <button class="btn btn-ghost" style="padding:9px 14px; font-size:12px" onclick="exportCSV()">Export CSV</button>
+            <button class="btn btn-ghost" style="padding:9px 14px; font-size:12px" onclick="go('lab')">Exit</button>
+          </div>
+        </div>
+        <div class="stat3">
+          <div class="s"><div class="n">Submissions</div><div class="v" id="d-count">0</div></div>
+          <div class="s"><div class="n">Class average</div><div class="v" id="d-avg">—</div></div>
+          <div class="s"><div class="n">Highest</div><div class="v" id="d-high">—</div></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table id="roster">
+            <thead><tr><th>#</th><th>Student</th><th>Grade</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>S5</th><th>Submitted</th><th>Receipt</th></tr></thead>
+            <tbody id="roster-body"></tbody>
+          </table>
+        </div>
+        <div id="roster-empty" class="st-sub" style="margin-top:14px">No submissions on this device yet. Paste a student's portable code below to add them.</div>
+      </div>
+
+      <div class="panel">
+        <div class="eyebrow">Import a submission</div>
+        <p class="st-sub">If a student submitted on a different computer, paste their <b>portable result code</b> here to add them to this roster.</p>
+        <input id="import-input" class="field" placeholder="Paste BIRD-...-<long code>">
+        <div id="import-msg" class="msg"></div>
+        <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap">
+          <button class="btn btn-primary" style="padding:11px 16px; font-size:13px" onclick="importCode()">Import to roster</button>
+          <button class="btn btn-ghost" style="padding:11px 16px; font-size:13px" onclick="clearRoster()">Clear this device's roster</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   MAC280 — Bird Diagnostic Lab
+   Prof. Khalid Kassou · single-file, offline, GitHub-Pages ready
+   ============================================================ */
+
+const PASSWORD   = "kkq1";
+const TIME_LIMIT = 2 * 60 * 60;               // 2 hours, seconds
+const SUB_KEY    = "mac280_bird_submissions"; // { receipt: record }
+const progKey    = k => "mac280_bird_prog_" + k;
+const nameKey    = n => n.trim().toLowerCase().replace(/\s+/g," ");
+
+/* ---------- helpers ---------- */
+const $  = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function tomorrowStr(){
+  const d = new Date(); d.setDate(d.getDate()+1);
+  return d.toLocaleDateString(undefined,{weekday:'long', year:'numeric', month:'long', day:'numeric'});
+}
+function nowStr(ts){ return new Date(ts).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function checksum(str){ let h=0; for(let i=0;i<str.length;i++){ h=(h*31 + str.charCodeAt(i)) % 999983; } return h; }
+function friendlyId(name, ts){ const clean=name.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8)||"BIRD"; const h=(checksum(name+ts)%9000+1000); return "BIRD-"+clean+"-"+h; }
+function encodePortable(obj){ try{ return "P."+btoa(encodeURIComponent(JSON.stringify(obj))); }catch(e){ return ""; } }
+function decodePortable(str){ try{ const raw=str.trim().replace(/^BIRD-[A-Z0-9]+-\d+\s*/,'').replace(/^.*?P\./,''); return JSON.parse(decodeURIComponent(atob(raw))); }catch(e){ return null; } }
+
+/* ============================================================
+   LAB CONTENT  (correct answers live in `key`)
+   ============================================================ */
+const LAB = [
+  /* -------- STATION 1: Component Triage -------- */
+  {
+    id:"s1", num:1, pts:20, title:"Component Triage",
+    sub:"Read each symptom from the junior dev's build. Diagnose the single most likely cause. Reason from what the player sees back to which Unity component is missing or misconfigured.",
+    type:"mcq",
+    items:[
+      { q:"“When I press Play, the bird just sits there frozen in mid-air. It never falls.”",
+        opts:[ "The bird has no Rigidbody2D component",
+               "The Gravity Scale is set too high",
+               "The sprite is too large",
+               "The Update() method is empty" ],
+        key:0 },
+      { q:"“The bird falls fine, but it flies straight through the pipes without any collision.”",
+        opts:[ "The pipes are missing a SpriteRenderer",
+               "The bird has no Collider2D (e.g. CircleCollider2D)",
+               "flapStrength is set to 0",
+               "The bird's Mass is too low" ],
+        key:1 },
+      { q:"“My Bird object is right there in the Hierarchy, but I see absolutely nothing in the Scene or Game view.”",
+        opts:[ "It needs a Rigidbody2D to become visible",
+               "The Transform scale is set to 1",
+               "There's no SpriteRenderer with a sprite assigned",
+               "The camera is in 3D mode" ],
+        key:2 },
+      { q:"“Pressing Space does nothing. The bird still falls, and there are zero errors in the Console.”",
+        opts:[ "KeyCode.Space is deprecated",
+               "The if-statement is missing",
+               "The public myRigidBody reference was never dragged in — it's empty in the Inspector",
+               "Update() only runs once" ],
+        key:2 }
+    ]
+  },
+
+  /* -------- STATION 2: Script Assembly (ordering) -------- */
+  {
+    id:"s2", num:2, pts:20, title:"Script Assembly",
+    sub:"The final BirdScript.cs lines were shuffled. Put them back into a valid, compiling order using the ▲ ▼ controls. Structure and scope matter — a class must open before its fields, Update() before its body, and braces must close last.",
+    type:"order",
+    // canonical correct order (lines) — the value is the correct final position 0..n-1
+    lines:[
+      "public class BirdScript : MonoBehaviour {",
+      "    public Rigidbody2D myRigidBody;",
+      "    public float flapStrength;",
+      "    void Update() {",
+      "        if (Input.GetKeyDown(KeyCode.Space)) {",
+      "            myRigidBody.linearVelocity = Vector2.up * flapStrength;",
+      "        } }   // close if, Update, class"
+    ]
+  },
+
+  /* -------- STATION 3: Physics Oracle -------- */
+  {
+    id:"s3", num:3, pts:20, title:"Physics Oracle",
+    sub:"You are handed code and Inspector values. Predict the runtime behavior. No guessing — trace what gravity and velocity actually do frame by frame.",
+    type:"mcq",
+    items:[
+      { q:"This line sits in <code>Update()</code> with NO if-statement around it:",
+        code:'myRigidBody.linearVelocity = Vector2.up * 10;',
+        opts:[ "The bird flaps once, then falls normally",
+               "The bird flies up forever and never falls — velocity is forced up every frame",
+               "The bird does nothing until Space is pressed",
+               "The bird falls twice as fast" ],
+        key:1 },
+      { q:"Everything is wired correctly (Space triggers the flap), but in the Inspector <code>flapStrength = 0</code>. What happens when the player presses Space?",
+        opts:[ "The bird flaps at default strength 10",
+               "The bird teleports to the top",
+               "Nothing visible changes — velocity becomes Vector2.up × 0, so the bird keeps falling",
+               "Unity throws a divide-by-zero error" ],
+        key:2 },
+      { q:"The bird has a Rigidbody2D, but its <code>Gravity Scale = 0</code>. On Play:",
+        opts:[ "The bird floats in place and does not fall",
+               "The bird falls faster than normal",
+               "The bird is invisible",
+               "The collider stops working" ],
+        key:0 },
+      { q:"A student changes the flap line to <code>Vector2.down * 10</code>. When they press Space, the bird:",
+        opts:[ "Flaps upward as usual",
+               "Is pushed sharply downward — it dives instead of flapping",
+               "Freezes in place",
+               "Moves to the right" ],
+        key:1 }
+    ]
+  },
+
+  /* -------- STATION 4: Bug Hunt -------- */
+  {
+    id:"s4", num:4, pts:20, title:"Bug Hunt",
+    sub:"Each snippet compiles in the junior dev's head but not on the machine — or it runs wrong. Find the real defect and choose the fix. Unity 6 rules apply.",
+    type:"mcq",
+    items:[
+      { q:"Spot the defect:",
+        code:'if (Input.GetKeyDown(KeyCode.Space) = true) {\n    myRigidBody.linearVelocity = Vector2.up * flapStrength;\n}',
+        opts:[ "Change Vector2.up to Vector2.down",
+               "Single = assigns instead of compares — use == (or just drop “ = true”)",
+               "Remove the curly braces",
+               "Space should be lowercase" ],
+        key:1 },
+      { q:"This ran fine in the old tutorial video but Unity 6 flags it. Fix it:",
+        code:'myRigidBody.velocity = Vector2.up * flapStrength;',
+        opts:[ "Rename velocity to linearVelocity (Unity 6 renamed the property)",
+               "Change flapStrength to an int",
+               "Move the line into Start()",
+               "Add the keyword public in front" ],
+        key:0 },
+      { q:"The Console says “myRigidBody does not exist in the current context.” The Update() body is correct. What's missing?",
+        code:'void Update() {\n    if (Input.GetKeyDown(KeyCode.Space))\n        myRigidBody.linearVelocity = Vector2.up * flapStrength;\n}',
+        opts:[ "A second Update() method",
+               "The line public Rigidbody2D myRigidBody; declared in the class (then assigned in the Inspector)",
+               "A using statement for System",
+               "Nothing — this is fine" ],
+        key:1 },
+      { q:"No compile error, but the bird never flaps. Find the bug:",
+        code:'if (Input.GetKeyDown(KeyCode.space)) {\n    myRigidBody.linearVelocity = Vector2.up * flapStrength;\n}',
+        opts:[ "Vector2.up should be Vector3.up",
+               "GetKeyDown should be GetKey",
+               "C# is case-sensitive: KeyCode.space must be KeyCode.Space",
+               "flapStrength must be negative" ],
+        key:2 }
+    ]
+  },
+
+  /* -------- STATION 5: Engineer's Gambit -------- */
+  {
+    id:"s5", num:5, pts:20, title:"Engineer's Gambit",
+    sub:"Feature request from the design team. There's no fill-in-the-blank hint here — assemble the correct logic yourself, then reason about the physics of your own design.",
+    type:"gambit"
+  }
+];
+
+/* Station 5 answer keys */
+const S5A_COND_KEY = 1; // UpArrow key-down
+const S5A_ACT_KEY  = 2; // linearVelocity up * flapStrength
+const S5B_CORRECT  = [0,4]; // "increase flapStrength", "multiply Vector2.up by a bigger number"
+const S5B_OPTS = [
+  "Increase flapStrength in the Inspector",
+  "Decrease the bird's Mass",
+  "Change Vector2.up to Vector2.down",
+  "Increase the Gravity Scale",
+  "Multiply Vector2.up by a bigger number in the flap line"
+];
+const S5A_CONDS = [
+  "if (Input.GetKey(KeyCode.UpArrow))",
+  "if (Input.GetKeyDown(KeyCode.UpArrow))",
+  "if (Input.GetKeyDown(KeyCode.Space) = true)",
+  "while (Input.GetKeyDown(KeyCode.UpArrow))"
+];
+const S5A_ACTS = [
+  "myRigidBody.velocity = Vector2.up;",
+  "myRigidBody.linearVelocity = Vector2.down * flapStrength;",
+  "myRigidBody.linearVelocity = Vector2.up * flapStrength;",
+  "gameObject.name = \"UpArrow\";"
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let current = null;        // { name, key, startTime }
+let answers = {};          // student answers
+let order   = [];          // station 2 order (array of original indices)
+let locked  = false;
+let tick    = null;
+
+/* ============================================================
+   NAV
+   ============================================================ */
+function go(screen){
+  ["landing","lab","result","lookup","dash"].forEach(s=>$("screen-"+s).classList.add("hidden"));
+  ["nav-lab","nav-grade","nav-dash"].forEach(n=>$(n).classList.remove("active"));
+  if(screen==="lab"){
+    if(current && locked){ renderResult(loadSubmission(current.receipt)); $("screen-result").classList.remove("hidden"); }
+    else if(current){ $("screen-lab").classList.remove("hidden"); }
+    else { $("screen-landing").classList.remove("hidden"); }
+    $("nav-lab").classList.add("active");
+  }
+  if(screen==="lookup"){ $("screen-lookup").classList.remove("hidden"); $("nav-grade").classList.add("active"); }
+  if(screen==="dash"){ $("screen-dash").classList.remove("hidden"); $("nav-dash").classList.add("active"); }
+  window.scrollTo(0,0);
+}
+
+/* ============================================================
+   BEGIN / RESUME
+   ============================================================ */
+function beginLab(){
+  const name = $("name").value.trim();
+  if(name.length < 2){ $("landing-msg").textContent = "Please enter your full name to begin."; return; }
+  const key = nameKey(name);
+
+  const existing = JSON.parse(localStorage.getItem(progKey(key)) || "null");
+  if(existing && existing.locked){
+    // already submitted — jump to their result, read-only
+    current = { name: existing.name, key, receipt: existing.receipt, startTime: existing.startTime };
+    locked = true;
+    const sub = loadSubmission(existing.receipt);
+    if(sub){ renderResult(sub); $("screen-landing").classList.add("hidden"); go("lab"); return; }
+  }
+
+  if(existing){
+    current = { name: existing.name, key, startTime: existing.startTime };
+    answers = existing.answers || {};
+    order   = existing.order   || defaultOrder();
+    locked  = false;
+  } else {
+    current = { name, key, startTime: Date.now() };
+    answers = {};
+    order   = defaultOrder();
+    locked  = false;
+    saveProgress();
+  }
+
+  $("who-name").textContent = current.name;
+  buildStations();
+  $("screen-landing").classList.add("hidden");
+  $("screen-lab").classList.remove("hidden");
+  startTimer();
+  updateProgressUI();
+}
+
+function defaultOrder(){
+  // shuffled starting order for station 2, guaranteed not already-correct
+  const n = LAB.find(s=>s.id==="s2").lines.length;
+  let arr = [...Array(n).keys()];
+  do { for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } }
+  while(arr.every((v,i)=>v===i));
+  return arr;
+}
+
+/* ============================================================
+   TIMER
+   ============================================================ */
+function startTimer(){
+  if(tick) clearInterval(tick);
+  updateTimer();
+  tick = setInterval(updateTimer, 1000);
+}
+function remaining(){ return Math.max(0, TIME_LIMIT - Math.floor((Date.now()-current.startTime)/1000)); }
+function updateTimer(){
+  const r = remaining();
+  const h=Math.floor(r/3600), m=Math.floor((r%3600)/60), s=r%60;
+  const el=$("timer");
+  el.textContent = `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+  el.classList.toggle("warn", r<=600 && r>120);
+  el.classList.toggle("crit", r<=120);
+  if(r<=0){ clearInterval(tick); autoSubmit(); }
+}
+function autoSubmit(){ if(!locked){ alert("Time is up. Your lab is being submitted automatically."); doSubmit(); } }
+
+/* ============================================================
+   BUILD STATIONS
+   ============================================================ */
+function buildStations(){
+  const wrap = $("stations"); wrap.innerHTML="";
+  LAB.forEach(st=>{
+    const sec = document.createElement("div");
+    sec.className="panel station"; sec.id="station-"+st.id;
+    sec.innerHTML =
+      `<div class="st-head"><span class="st-num">STATION ${st.num}</span>
+        <span class="st-title">${st.title}</span>
+        <span class="st-pts">${st.pts} pts</span></div>
+       <p class="st-sub">${st.sub}</p>
+       <div class="body"></div>`;
+    wrap.appendChild(sec);
+    const body = sec.querySelector(".body");
+    if(st.type==="mcq")    renderMCQ(st, body);
+    if(st.type==="order")  renderOrder(st, body);
+    if(st.type==="gambit") renderGambit(body);
+  });
+  buildNodes();
+}
+
+/* ----- MCQ renderer (stations 1,3,4) ----- */
+function renderMCQ(st, body){
+  st.items.forEach((it, qi)=>{
+    const q = document.createElement("div"); q.className="q";
+    let html = `<div class="q-prompt">${it.q}</div>`;
+    if(it.code) html += `<pre class="snip">${esc(it.code)}</pre>`;
+    html += `<div class="opts">`;
+    it.opts.forEach((o,oi)=>{
+      const aKey = st.id+"_"+qi;
+      const checked = answers[aKey]===oi ? "checked" : "";
+      const sel = answers[aKey]===oi ? "sel" : "";
+      html += `<label class="opt ${sel}" data-key="${aKey}" data-oi="${oi}">
+        <input type="radio" name="${aKey}" ${checked} ${locked?"disabled":""}
+          onchange="pickMCQ('${aKey}',${oi})"><span>${esc(o)}</span></label>`;
+    });
+    html += `</div>`;
+    q.innerHTML = html; body.appendChild(q);
+  });
+}
+function pickMCQ(key, oi){
+  if(locked) return;
+  answers[key]=oi;
+  document.querySelectorAll(`.opt[data-key="${key}"]`).forEach(el=>{
+    el.classList.toggle("sel", +el.dataset.oi===oi);
+  });
+  saveProgress(); updateProgressUI();
+}
+
+/* ----- Ordering renderer (station 2) ----- */
+function renderOrder(st, body){
+  const list = document.createElement("div"); list.className="order"; list.id="order-list";
+  body.appendChild(list);
+  paintOrder(st);
+}
+function paintOrder(st){
+  const list = $("order-list"); if(!list) return;
+  list.innerHTML="";
+  order.forEach((origIdx, pos)=>{
+    const row = document.createElement("div"); row.className="row";
+    row.innerHTML =
+      `<span class="idx">${pos+1}</span>
+       <span class="txt">${esc(st.lines[origIdx])}</span>
+       <span class="mv">
+         <button ${pos===0||locked?"disabled":""} onclick="moveRow(${pos},-1)">▲</button>
+         <button ${pos===order.length-1||locked?"disabled":""} onclick="moveRow(${pos},1)">▼</button>
+       </span>`;
+    list.appendChild(row);
+  });
+}
+function moveRow(pos, dir){
+  if(locked) return;
+  const t=pos+dir; if(t<0||t>=order.length) return;
+  [order[pos],order[t]]=[order[t],order[pos]];
+  paintOrder(LAB.find(s=>s.id==="s2"));
+  saveProgress(); updateProgressUI();
+}
+
+/* ----- Station 5 renderer ----- */
+function renderGambit(body){
+  const condOpts = S5A_CONDS.map((c,i)=>`<option value="${i}" ${answers["s5a_cond"]==i?"selected":""}>${esc(c)}</option>`).join("");
+  const actOpts  = S5A_ACTS.map((c,i)=>`<option value="${i}" ${answers["s5a_act"]==i?"selected":""}>${esc(c)}</option>`).join("");
+  const dis = locked ? "disabled" : "";
+  let bChecks = S5B_OPTS.map((o,i)=>{
+    const on = (answers["s5b"]||[]).includes(i);
+    return `<label class="opt ${on?'sel':''}" data-b="${i}">
+      <input type="checkbox" ${on?'checked':''} ${dis} onchange="toggleB(${i})"><span>${esc(o)}</span></label>`;
+  }).join("");
+
+  body.innerHTML = `
+    <div class="q">
+      <div class="q-prompt"><span class="sym">Task A · 10 pts.</span>
+        The designer wants the <b>Up Arrow</b> key to <b>also</b> flap the bird (in addition to Space).
+        Build the new block by choosing the correct condition and the correct action. Pick the pieces a real Unity 6 script would use.</div>
+      <div class="sel-wrap">
+        <div>
+          <div class="lbl2">Condition — “when should it flap?”</div>
+          <select class="field" ${dis} onchange="pickSel('s5a_cond',this.value)"><option value="">— select —</option>${condOpts}</select>
+        </div>
+        <div>
+          <div class="lbl2">Action — “what happens inside the gate?”</div>
+          <select class="field" ${dis} onchange="pickSel('s5a_act',this.value)"><option value="">— select —</option>${actOpts}</select>
+        </div>
+      </div>
+      <pre class="snip" style="margin-top:14px"><span class="cm">// Your assembled block:</span>
+<span id="s5-preview">if ( … ) { … }</span></pre>
+    </div>
+
+    <div class="q">
+      <div class="q-prompt"><span class="sym">Task B · 10 pts.</span>
+        Because you set velocity <i>directly</i>, which of these changes would actually make the bird
+        <b>flap higher</b> (reach greater height per press)? <b>Select all that apply</b> — and think about what
+        directly-set velocity ignores.</div>
+      <div class="opts">${bChecks}</div>
+      <div class="callout" style="margin-top:12px"><b>Hint, not answer:</b> setting <code>linearVelocity</code> directly overrides physics for that instant — ask yourself what that means for Mass.</div>
+    </div>`;
+  updateS5Preview();
+}
+function pickSel(key,val){ if(locked)return; answers[key]= val===""?undefined:+val; if(answers[key]===undefined) delete answers[key]; updateS5Preview(); saveProgress(); updateProgressUI(); }
+function toggleB(i){
+  if(locked) return;
+  let arr = answers["s5b"] || [];
+  if(arr.includes(i)) arr = arr.filter(x=>x!==i); else arr=[...arr,i];
+  answers["s5b"]=arr;
+  document.querySelectorAll('.opt[data-b]').forEach(el=>el.classList.toggle('sel',arr.includes(+el.dataset.b)));
+  saveProgress(); updateProgressUI();
+}
+function updateS5Preview(){
+  const p=$("s5-preview"); if(!p) return;
+  const c = answers["s5a_cond"]!=null ? S5A_CONDS[answers["s5a_cond"]] : "if ( … )";
+  const a = answers["s5a_act"]!=null ? S5A_ACTS[answers["s5a_act"]] : "…";
+  p.textContent = `${c} {\n    ${a}\n}`;
+}
+
+/* ============================================================
+   PROGRESS UI
+   ============================================================ */
+function buildNodes(){
+  const n=$("nodes"); n.innerHTML="";
+  LAB.forEach((st,i)=>{
+    const node=document.createElement("div"); node.className="node";
+    node.innerHTML = `<div class="dot" id="dot-${st.id}">${st.num}</div>`+
+      (i<LAB.length-1?`<div class="trace" id="tr-${st.id}"></div>`:"");
+    node.querySelector(".dot").onclick=()=>document.getElementById("station-"+st.id).scrollIntoView({behavior:"smooth"});
+    n.appendChild(node);
+  });
+}
+function stationComplete(st){
+  if(st.type==="mcq")   return st.items.every((_,qi)=>answers[st.id+"_"+qi]!=null);
+  if(st.type==="order") return true; // ordering always has a state
+  if(st.type==="gambit")return answers["s5a_cond"]!=null && answers["s5a_act"]!=null && (answers["s5b"]||[]).length>0;
+  return false;
+}
+function updateProgressUI(){
+  let done=0, total=0;
+  LAB.forEach((st,i)=>{
+    const c=stationComplete(st);
+    const dot=$("dot-"+st.id); if(dot) dot.classList.toggle("done",c);
+    const tr=$("tr-"+st.id); if(tr) tr.classList.toggle("on",c);
+    if(st.type!=="order"){ total++; if(c) done++; }
+  });
+  // count all answered sub-questions for the hint
+  const answered = countAnswered();
+  $("answered-count").textContent = `${answered.done}/${answered.total} answered`;
+  $("answered-count").classList.toggle("on", answered.done===answered.total);
+  flashSaved();
+}
+function countAnswered(){
+  let done=0,total=0;
+  LAB.forEach(st=>{
+    if(st.type==="mcq"){ st.items.forEach((_,qi)=>{ total++; if(answers[st.id+"_"+qi]!=null) done++; }); }
+    if(st.type==="order"){ total++; done++; }
+    if(st.type==="gambit"){ total+=3; if(answers["s5a_cond"]!=null)done++; if(answers["s5a_act"]!=null)done++; if((answers["s5b"]||[]).length>0)done++; }
+  });
+  return {done,total};
+}
+let savedT=null;
+function flashSaved(){
+  const h=$("saved-hint"); h.textContent="Saved ✓"; h.classList.add("on");
+  clearTimeout(savedT); savedT=setTimeout(()=>{ h.textContent="Progress autosaved ✓"; h.classList.remove("on"); },900);
+}
+
+/* ============================================================
+   SAVE / LOAD
+   ============================================================ */
+function saveProgress(){
+  if(!current) return;
+  localStorage.setItem(progKey(current.key), JSON.stringify({
+    name:current.name, startTime:current.startTime,
+    answers, order, locked, receipt: current.receipt||null
+  }));
+}
+function loadSubmission(receipt){
+  const all=JSON.parse(localStorage.getItem(SUB_KEY)||"{}");
+  return all[receipt]||null;
+}
+
+/* ============================================================
+   GRADING
+   ============================================================ */
+function grade(){
+  const bd = {s1:0,s2:0,s3:0,s4:0,s5:0};
+
+  // Station 1 & 3 & 4 : MCQ, 5 pts each
+  ["s1","s3","s4"].forEach(id=>{
+    const st=LAB.find(s=>s.id===id);
+    st.items.forEach((it,qi)=>{ if(answers[id+"_"+qi]===it.key) bd[id]+=5; });
+  });
+
+  // Station 2 : ordering, 20 pts by correct positions
+  const s2=LAB.find(s=>s.id==="s2"); const n=s2.lines.length;
+  let correctPos=0; order.forEach((orig,pos)=>{ if(orig===pos) correctPos++; });
+  bd.s2 = Math.round((correctPos/n)*20);
+
+  // Station 5
+  let a=0;
+  if(answers["s5a_cond"]===S5A_COND_KEY) a+=5;
+  if(answers["s5a_act"] ===S5A_ACT_KEY)  a+=5;
+  const bSel = answers["s5b"]||[];
+  let bPts=0;
+  bSel.forEach(i=> bPts += S5B_CORRECT.includes(i)?5:-5 );
+  bPts = Math.max(0, Math.min(10, bPts));
+  bd.s5 = a + bPts;
+
+  const total = bd.s1+bd.s2+bd.s3+bd.s4+bd.s5;
+  return {total, bd};
+}
+
+/* ============================================================
+   SUBMIT
+   ============================================================ */
+function confirmSubmit(){
+  const ans=countAnswered();
+  const left = ans.total-ans.done;
+  let msg = "Submit your lab now? This is FINAL — you cannot change any answer after this.";
+  if(left>0) msg = `You still have ${left} item(s) unanswered. `+msg;
+  if(confirm(msg)) doSubmit();
+}
+function doSubmit(){
+  if(locked) return;
+  locked=true; if(tick) clearInterval(tick);
+  const {total,bd}=grade();
+  const submittedAt=Date.now();
+  const due=tomorrowStr();
+  const receipt=friendlyId(current.name, current.startTime);
+  current.receipt=receipt;
+
+  const payload={ n:current.name, g:total, b:bd, t:submittedAt, d:due, r:receipt };
+  payload.c=checksum(JSON.stringify({n:payload.n,g:payload.g,b:payload.b,t:payload.t,d:payload.d}));
+  const portable=receipt+" "+encodePortable(payload);
+
+  const record={ name:current.name, grade:total, breakdown:bd, submittedAt, due, receipt, portable };
+
+  // save submission (keyed by receipt) + roster (device-local)
+  const all=JSON.parse(localStorage.getItem(SUB_KEY)||"{}");
+  all[receipt]=record;
+  localStorage.setItem(SUB_KEY, JSON.stringify(all));
+
+  saveProgress(); // persists locked + receipt
+  renderResult(record);
+  go("lab"); // routes to result because locked
+}
+
+/* ============================================================
+   RESULT VIEW
+   ============================================================ */
+function gradeLetter(g){ if(g>=90)return"Excellent";if(g>=80)return"Strong";if(g>=70)return"Passing";if(g>=60)return"Needs review";return"Retake territory"; }
+function renderResult(rec){
+  if(!rec) return;
+  $("res-score").innerHTML = `${rec.grade}<small>/100</small>`;
+  $("res-grade").textContent = gradeLetter(rec.grade);
+  const labels={s1:"Component Triage",s2:"Script Assembly",s3:"Physics Oracle",s4:"Bug Hunt",s5:"Engineer's Gambit"};
+  $("res-breakdown").innerHTML = Object.keys(labels).map(k=>
+    `<div class="bd"><div class="n">${labels[k]}</div><div class="v">${rec.breakdown[k]}<small>/20</small></div></div>`).join("");
+  $("rc-name").textContent=rec.name;
+  $("rc-sub").textContent=nowStr(rec.submittedAt);
+  $("rc-due").textContent=rec.due;
+  $("rc-score").textContent=`${rec.grade} / 100`;
+  $("rc-code").textContent=rec.receipt;
+  $("rc-portable").textContent=rec.portable;
+}
+function copyReceipt(){
+  const txt=$("rc-code").textContent;
+  navigator.clipboard?.writeText(txt).then(()=>{$("copy-msg").textContent="Copied ✓";setTimeout(()=>$("copy-msg").textContent="",1500);})
+   .catch(()=>{$("copy-msg").textContent="Copy manually: "+txt;});
+}
+
+/* ============================================================
+   GRADE LOOKUP  (student)
+   ============================================================ */
+function lookupGrade(){
+  const raw=$("lookup-input").value.trim();
+  const out=$("lookup-result"); const msg=$("lookup-msg"); msg.textContent="";
+  out.innerHTML="";
+  if(!raw){ msg.textContent="Enter your receipt code."; return; }
+
+  // 1) try device-local submission by receipt id (first token)
+  const id=raw.split(/\s+/)[0].toUpperCase();
+  const all=JSON.parse(localStorage.getItem(SUB_KEY)||"{}");
+  let rec = all[id] || null;
+
+  // 2) fallback: decode a full portable code
+  if(!rec){
+    const p=decodePortable(raw);
+    if(p && p.n!=null){
+      rec={ name:p.n, grade:p.g, breakdown:p.b, submittedAt:p.t, due:p.d, receipt:p.r||id };
+    }
+  }
+  if(!rec){ msg.textContent="No grade found for that code on this device. Paste the full receipt line if you submitted elsewhere."; return; }
+
+  const labels={s1:"Component Triage",s2:"Script Assembly",s3:"Physics Oracle",s4:"Bug Hunt",s5:"Engineer's Gambit"};
+  out.innerHTML =
+    `<div class="receipt"><div class="rhead"><b>${esc(rec.name)}</b><span class="mono" style="font-size:12px">${rec.grade}/100</span></div>
+     <div class="rbody">
+       <div class="rline"><span class="k">Instructor</span><span class="v">Prof. Khalid Kassou</span></div>
+       <div class="rline"><span class="k">Submitted</span><span class="v">${nowStr(rec.submittedAt)}</span></div>
+       <div class="rline"><span class="k">Grades posted by</span><span class="v">${esc(rec.due)}</span></div>
+     </div></div>
+     <div class="bdgrid" style="margin-top:14px">${Object.keys(labels).map(k=>
+        `<div class="bd"><div class="n">${labels[k]}</div><div class="v">${rec.breakdown[k]}<small>/20</small></div></div>`).join("")}</div>`;
+}
+
+/* ============================================================
+   DASHBOARD  (instructor)
+   ============================================================ */
+function unlockDash(){
+  if($("dash-pass").value===PASSWORD){
+    $("dash-gate").classList.add("hidden");
+    $("dash-body").classList.remove("hidden");
+    renderRoster();
+  } else { $("dash-msg").textContent="Incorrect password."; }
+}
+function allSubmissions(){
+  const all=JSON.parse(localStorage.getItem(SUB_KEY)||"{}");
+  return Object.values(all).sort((a,b)=>b.submittedAt-a.submittedAt);
+}
+function pillClass(g){ return g>=90?"g-a":g>=80?"g-b":g>=60?"g-c":"g-d"; }
+function renderRoster(){
+  const subs=allSubmissions();
+  const body=$("roster-body"); body.innerHTML="";
+  $("roster-empty").classList.toggle("hidden", subs.length>0);
+  subs.forEach((r,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${i+1}</td><td><b>${esc(r.name)}</b></td>
+      <td><span class="gradepill ${pillClass(r.grade)}">${r.grade}</span> ${r.flag?'<span class="warnflag" title="checksum mismatch">⚠</span>':''}</td>
+      <td class="mono">${r.breakdown.s1}</td><td class="mono">${r.breakdown.s2}</td>
+      <td class="mono">${r.breakdown.s3}</td><td class="mono">${r.breakdown.s4}</td><td class="mono">${r.breakdown.s5}</td>
+      <td class="mono" style="font-size:12px">${nowStr(r.submittedAt)}</td>
+      <td class="mono" style="font-size:11px">${esc(r.receipt)}</td>`;
+    body.appendChild(tr);
+  });
+  $("d-count").textContent=subs.length;
+  if(subs.length){
+    const avg=Math.round(subs.reduce((s,r)=>s+r.grade,0)/subs.length);
+    const high=Math.max(...subs.map(r=>r.grade));
+    $("d-avg").textContent=avg; $("d-high").textContent=high;
+  } else { $("d-avg").textContent="—"; $("d-high").textContent="—"; }
+}
+function importCode(){
+  const raw=$("import-input").value.trim(); const msg=$("import-msg");
+  msg.className="msg";
+  if(!raw){ msg.classList.add("err"); msg.textContent="Paste a portable result code first."; return; }
+  const p=decodePortable(raw);
+  if(!p||p.n==null||p.g==null){ msg.classList.add("err"); msg.textContent="Couldn't read that code. Make sure it's the full portable line."; return; }
+  // verify checksum
+  const chk=checksum(JSON.stringify({n:p.n,g:p.g,b:p.b,t:p.t,d:p.d}));
+  const flag = (chk!==p.c);
+  const receipt=p.r||raw.split(/\s+/)[0].toUpperCase();
+  const rec={ name:p.n, grade:p.g, breakdown:p.b, submittedAt:p.t, due:p.d, receipt, portable:raw, flag };
+  const all=JSON.parse(localStorage.getItem(SUB_KEY)||"{}");
+  all[receipt]=rec;
+  localStorage.setItem(SUB_KEY, JSON.stringify(all));
+  $("import-input").value="";
+  msg.classList.add("ok"); msg.textContent=(flag?"Imported, but ⚠ integrity check failed (possible tampering).":"Imported ✓ ")+esc(p.n)+" · "+p.g+"/100";
+  renderRoster();
+}
+function clearRoster(){
+  if(confirm("Remove ALL submissions stored on THIS device? This cannot be undone. (Students' own copies are unaffected.)")){
+    localStorage.removeItem(SUB_KEY); renderRoster();
+  }
+}
+function exportCSV(){
+  const subs=allSubmissions();
+  if(!subs.length){ alert("No submissions to export."); return; }
+  const rows=[["Name","Grade","S1","S2","S3","S4","S5","Submitted","Receipt"]];
+  subs.forEach(r=>rows.push([r.name,r.grade,r.breakdown.s1,r.breakdown.s2,r.breakdown.s3,r.breakdown.s4,r.breakdown.s5,new Date(r.submittedAt).toISOString(),r.receipt]));
+  const csv=rows.map(row=>row.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv"}); const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download="MAC280_Bird_Lab_grades.csv"; a.click(); URL.revokeObjectURL(url);
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+window.addEventListener("beforeunload", ()=>{ if(current && !locked) saveProgress(); });
+go("lab");
+</script>
+</body>
+</html>
