@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAC280 · Make a 2D Game · Part 3 — Spawning, Randomizing & Destroying Obstacles</title>
+<style>
+  :root{
+    --navy-0:#070d24;
+    --navy-1:#0a1336;
+    --navy-2:#0f1c4d;
+    --panel:#111f57;
+    --panel-2:#0c1741;
+    --line:#1f3170;
+    --amber:#ffd23f;
+    --amber-deep:#ffb01f;
+    --cyan:#36e0f0;
+    --magenta:#ff5b9b;
+    --green:#5ce39a;
+    --ink:#eaf0ff;
+    --muted:#93a4d6;
+    --muted-2:#6c7eb5;
+    /* code theme */
+    --c-bg:#0a1230;
+    --c-kw:#5fb0ff;
+    --c-type:#4ed7b8;
+    --c-com:#5f7e63;
+    --c-str:#e2b07a;
+    --c-num:#d3b1ff;
+    --c-fn:#ffd86b;
+    --c-txt:#cdd8ff;
+    --c-gut:#3a4d8a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--navy-0);
+    color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* ---------- PCB ambient background ---------- */
+  .pcb{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5}
+  .pcb-grid{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(rgba(54,224,240,.06) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(54,224,240,.06) 1px,transparent 1px);
+    background-size:46px 46px;
+  }
+  .pcb svg{position:absolute;inset:0;width:100%;height:100%}
+  .glow{position:absolute;border-radius:50%;filter:blur(90px);opacity:.4}
+  .glow.a{width:520px;height:520px;background:#1b3aa0;top:-160px;left:-120px}
+  .glow.b{width:480px;height:480px;background:#7a3d12;bottom:-180px;right:-120px}
+
+  /* ---------- deck frame ---------- */
+  .stage{position:relative;z-index:2;height:100vh;display:flex;align-items:center;justify-content:center;padding:30px 26px 76px}
+  .slide{
+    display:none;width:min(1080px,100%);max-height:calc(100vh - 110px);
+    overflow:auto;background:linear-gradient(160deg,var(--panel),var(--panel-2));
+    border:1px solid var(--line);border-radius:18px;
+    box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04);
+    padding:38px 44px;animation:rise .45s cubic-bezier(.2,.7,.3,1);
+  }
+  .slide.active{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .slide::-webkit-scrollbar{width:9px}
+  .slide::-webkit-scrollbar-thumb{background:#26399a;border-radius:9px}
+  .slide::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------- typographic system ---------- */
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:9px;font-size:12px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px;
+  }
+  .eyebrow .dot{width:8px;height:8px;border-radius:2px;background:var(--amber);box-shadow:0 0 12px var(--amber)}
+  h1{font-size:clamp(30px,4.4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+  h2{font-size:clamp(24px,3.2vw,38px);line-height:1.1;font-weight:800;letter-spacing:-.01em;margin-bottom:6px}
+  h3{font-size:18px;font-weight:700;color:var(--amber);margin:18px 0 8px;letter-spacing:.01em}
+  .lead{color:var(--muted);font-size:clamp(15px,1.7vw,19px);line-height:1.6;margin-top:14px;max-width:64ch}
+  p{line-height:1.62;color:var(--ink)}
+  .accent{color:var(--amber)}
+  .cy{color:var(--cyan)}
+  code.inline{
+    font-family:"JetBrains Mono",ui-monospace,"SF Mono",Consolas,monospace;
+    background:rgba(54,224,240,.1);color:var(--cyan);padding:2px 7px;border-radius:6px;
+    font-size:.9em;border:1px solid rgba(54,224,240,.18)
+  }
+
+  /* ---------- title slide ---------- */
+  .title-wrap{display:flex;flex-direction:column;gap:8px;min-height:54vh;justify-content:center}
+  .title-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  .chip{
+    font-size:12.5px;font-weight:600;color:var(--muted);background:rgba(54,224,240,.06);
+    border:1px solid var(--line);border-radius:999px;padding:7px 14px
+  }
+  .chip b{color:var(--ink)}
+  .brandbar{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+  .badge{
+    font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:700;color:var(--navy-0);
+    background:var(--amber);padding:6px 12px;border-radius:8px;letter-spacing:.04em;
+    box-shadow:0 6px 18px rgba(255,210,63,.3)
+  }
+  .badge.alt{background:transparent;color:var(--cyan);border:1px solid rgba(54,224,240,.4);box-shadow:none}
+
+  /* ---------- grids / cards ---------- */
+  .grid{display:grid;gap:16px;margin-top:20px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:760px){.g2,.g3{grid-template-columns:1fr}}
+  .card{
+    background:rgba(7,14,40,.55);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
+    position:relative;overflow:hidden
+  }
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--cyan);opacity:.7}
+  .card.amber::before{background:var(--amber)}
+  .card.mag::before{background:var(--magenta)}
+  .card.green::before{background:var(--green)}
+  .card h4{font-size:15px;font-weight:700;margin-bottom:6px;color:var(--ink)}
+  .card p,.card li{font-size:14.5px;color:var(--muted);line-height:1.55}
+  .card ul{margin:6px 0 0 18px}
+  .card ul li{margin:4px 0}
+
+  ul.feat{list-style:none;margin-top:16px}
+  ul.feat li{position:relative;padding:9px 0 9px 30px;color:var(--ink);font-size:15.5px;line-height:1.5;border-bottom:1px dashed rgba(31,49,112,.6)}
+  ul.feat li:last-child{border-bottom:none}
+  ul.feat li::before{
+    content:"";position:absolute;left:4px;top:15px;width:11px;height:11px;border-radius:3px;
+    background:var(--amber);box-shadow:0 0 10px rgba(255,210,63,.6);transform:rotate(45deg)
+  }
+  ul.feat li.cy::before{background:var(--cyan);box-shadow:0 0 10px rgba(54,224,240,.6)}
+  ul.feat li b{color:var(--amber)}
+  ul.feat li.cy b{color:var(--cyan)}
+
+  /* ---------- code blocks ---------- */
+  .code{
+    position:relative;background:var(--c-bg);border:1px solid #1c2c66;border-radius:12px;
+    margin-top:16px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(54,224,240,.05)
+  }
+  .code-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:9px 14px;background:rgba(54,224,240,.05);border-bottom:1px solid #1c2c66
+  }
+  .code-head .fname{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--cyan);font-weight:600}
+  .code-head .dots{display:flex;gap:6px}
+  .code-head .dots i{width:11px;height:11px;border-radius:50%;display:inline-block}
+  .code-head .dots i:nth-child(1){background:#ff5f57}
+  .code-head .dots i:nth-child(2){background:#febc2e}
+  .code-head .dots i:nth-child(3){background:#28c840}
+  .copy{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--muted);background:transparent;
+    border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;transition:.18s
+  }
+  .copy:hover{color:var(--amber);border-color:var(--amber)}
+  pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+    font-size:13px;line-height:1.62;tab-size:4}
+  pre code{display:block;color:var(--c-txt);white-space:pre}
+  .ln{color:var(--c-gut);user-select:none;display:inline-block;width:2.2em;text-align:right;margin-right:14px;opacity:.7}
+  .kw{color:var(--c-kw)} .ty{color:var(--c-type)} .com{color:var(--c-com);font-style:italic}
+  .str{color:var(--c-str)} .num{color:var(--c-num)} .fn{color:var(--c-fn)}
+  pre::-webkit-scrollbar{height:8px}
+  pre::-webkit-scrollbar-thumb{background:#26399a;border-radius:8px}
+
+  /* ---------- interactive widgets ---------- */
+  .demo{
+    margin-top:18px;background:rgba(7,14,40,.6);border:1px solid var(--line);border-radius:14px;padding:18px
+  }
+  .demo-title{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--amber);
+    letter-spacing:.04em;text-transform:uppercase;margin-bottom:14px}
+  .demo-title svg{width:16px;height:16px}
+  .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+  .ctl{display:flex;flex-direction:column;gap:6px;min-width:150px;flex:1}
+  .ctl label{font-size:12px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between}
+  .ctl label b{color:var(--cyan);font-family:"JetBrains Mono",monospace}
+  input[type=range]{-webkit-appearance:none;height:6px;border-radius:6px;background:#1a2a66;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:var(--amber);cursor:pointer;box-shadow:0 0 0 4px rgba(255,210,63,.18)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border:none;border-radius:50%;background:var(--amber);cursor:pointer}
+  .btn{
+    font-family:"Segoe UI",sans-serif;font-size:13.5px;font-weight:700;cursor:pointer;border-radius:9px;
+    padding:9px 18px;border:1px solid var(--amber);background:var(--amber);color:var(--navy-0);transition:.18s
+  }
+  .btn:hover{background:var(--amber-deep)}
+  .btn.ghost{background:transparent;color:var(--cyan);border-color:rgba(54,224,240,.4)}
+  .btn.ghost:hover{border-color:var(--cyan);background:rgba(54,224,240,.08)}
+  canvas{display:block;width:100%;border-radius:10px;background:#f4c2d0;border:1px solid #1c2c66}
+  .stat{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+  .stat .s{background:rgba(54,224,240,.06);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-width:96px}
+  .stat .s span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .stat .s b{font-size:20px;font-family:"JetBrains Mono",monospace;color:var(--amber)}
+
+  /* timer bar */
+  .timerbar{height:26px;border-radius:8px;background:#10204e;border:1px solid var(--line);overflow:hidden;position:relative;margin-top:4px}
+  .timerfill{height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width .05s linear}
+  .timerbar .thresh{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--magenta);right:0}
+
+  /* range visualizer */
+  .rangeviz{position:relative;height:230px;background:#10204e;border:1px solid var(--line);border-radius:10px;margin-top:6px;overflow:hidden}
+  .rangeband{position:absolute;left:0;right:0;background:rgba(92,227,154,.14);border-top:1px dashed var(--green);border-bottom:1px dashed var(--green)}
+  .spawner-dot{position:absolute;left:50%;width:14px;height:14px;border-radius:50%;background:var(--amber);transform:translate(-50%,-50%);box-shadow:0 0 14px var(--amber)}
+  .pipe-marker{position:absolute;left:50%;width:34px;height:18px;border-radius:4px;background:#0c0f1f;border:1px solid #2a3c7a;transform:translate(-50%,-50%);transition:top .3s cubic-bezier(.2,.8,.3,1)}
+  .lbl{position:absolute;left:14px;font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted)}
+
+  /* comparison toggle */
+  .seg{display:inline-flex;background:#10204e;border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px;margin-top:6px}
+  .seg button{font-size:13px;font-weight:600;color:var(--muted);background:transparent;border:none;padding:8px 16px;border-radius:7px;cursor:pointer;transition:.15s}
+  .seg button.on{background:var(--amber);color:var(--navy-0)}
+
+  table.cmp{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
+  table.cmp th,table.cmp td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.cmp th{color:var(--amber);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+  table.cmp td:first-child{color:var(--cyan);font-weight:600;width:32%}
+  table.cmp .v1{color:var(--muted)} table.cmp .v2{color:var(--ink)}
+
+  .callout{display:flex;gap:14px;margin-top:18px;background:rgba(255,210,63,.07);border:1px solid rgba(255,210,63,.28);border-radius:12px;padding:16px 18px}
+  .callout svg{width:22px;height:22px;flex-shrink:0;margin-top:2px}
+  .callout p{font-size:14.5px;color:var(--ink)}
+  .callout b{color:var(--amber)}
+
+  /* ---------- chrome: nav + progress ---------- */
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;
+    padding:14px 24px;pointer-events:none}
+  .topbar .id{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--muted);letter-spacing:.06em;
+    background:rgba(7,14,40,.7);border:1px solid var(--line);border-radius:8px;padding:6px 12px;backdrop-filter:blur(6px)}
+  .topbar .id b{color:var(--amber)}
+  .progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--amber),var(--cyan));z-index:6;transition:width .35s ease;box-shadow:0 0 12px rgba(255,210,63,.5)}
+  .nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:14px;
+    padding:14px;background:linear-gradient(0deg,var(--navy-0),transparent)}
+  .nav button{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:600;color:var(--ink);background:rgba(15,28,77,.85);
+    border:1px solid var(--line);border-radius:10px;padding:9px 16px;cursor:pointer;transition:.16s;backdrop-filter:blur(6px)}
+  .nav button:hover:not(:disabled){border-color:var(--amber);color:var(--amber)}
+  .nav button:disabled{opacity:.35;cursor:not-allowed}
+  .counter{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--muted);min-width:78px;text-align:center}
+  .counter b{color:var(--amber)}
+  .dots-nav{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:7px}
+  .dots-nav i{width:8px;height:8px;border-radius:50%;background:#27396f;cursor:pointer;transition:.18s}
+  .dots-nav i.on{background:var(--amber);box-shadow:0 0 8px var(--amber);transform:scale(1.25)}
+  @media(max-width:760px){.dots-nav{display:none}.slide{padding:26px 22px}}
+
+  .kbd{font-family:"JetBrains Mono",monospace;font-size:11px;background:#10204e;border:1px solid var(--line);
+    border-radius:5px;padding:2px 7px;color:var(--muted)}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="pcb">
+  <div class="glow a"></div><div class="glow b"></div>
+  <div class="pcb-grid"></div>
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <g fill="none" stroke="#36e0f0" stroke-width="1.4" opacity="0.18">
+      <path d="M0 140 H320 L360 180 H620"/><circle cx="620" cy="180" r="4" fill="#36e0f0" stroke="none"/>
+      <path d="M1440 260 H1120 L1080 300 H840"/><circle cx="840" cy="300" r="4" fill="#36e0f0" stroke="none"/>
+      <path d="M120 900 V640 L160 600 V420"/><circle cx="160" cy="420" r="4" fill="#36e0f0" stroke="none"/>
+      <path d="M1300 900 V700 L1260 660 V520"/><circle cx="1260" cy="520" r="4" fill="#36e0f0" stroke="none"/>
+    </g>
+    <g fill="none" stroke="#ffd23f" stroke-width="1.4" opacity="0.14">
+      <path d="M0 480 H260 L300 440 H520"/><circle cx="520" cy="440" r="4" fill="#ffd23f" stroke="none"/>
+      <path d="M1440 620 H1200 L1160 580 H980"/><circle cx="980" cy="580" r="4" fill="#ffd23f" stroke="none"/>
+    </g>
+  </svg>
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="topbar">
+  <div class="id">MAC280 · <b>GAME PROGRAMMING</b> · UNITY</div>
+  <div class="id">PART <b>3</b> / 3</div>
+</div>
+<div class="dots-nav" id="dotsNav"></div>
+
+<div class="stage">
+
+  <!-- 1 · TITLE -->
+  <section class="slide active">
+    <div class="title-wrap">
+      <div class="brandbar">
+        <span class="badge">MAC280</span>
+        <span class="badge alt">UNITY 6 · 2D</span>
+      </div>
+      <div class="eyebrow"><span class="dot"></span>Make a 2D Game · Part 3</div>
+      <h1>Spawning, Randomizing &amp;<br>Destroying Obstacles</h1>
+      <p class="lead">The endless-pipe engine of a Flappy&nbsp;Bird clone. We move obstacles with frame-independent math, turn one pipe into an infinite stream with <span class="accent">prefabs</span> and a <span class="accent">spawn timer</span>, randomize their height, and clean them off-screen to keep performance smooth.</p>
+      <div class="title-meta">
+        <span class="chip"><b>Scripts:</b> PipeMoveScript · PipeSpawnScript</span>
+        <span class="chip"><b>Concepts:</b> Instantiate · Time.deltaTime · Random.Range · Destroy</span>
+        <span class="chip"><b>Format:</b> Live demos + full source</span>
+      </div>
+      <p style="margin-top:26px;color:var(--muted-2);font-size:13px">Navigate with <span class="kbd">←</span> <span class="kbd">→</span> or <span class="kbd">Space</span> · click the dots on the right</p>
+    </div>
+  </section>
+
+  <!-- 2 · STEP 3 INTRO -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Step 3 · The goal</div>
+    <h2>Spawning New Objects</h2>
+    <p class="lead">In a side-scroller like Flappy Bird, the world isn't pre-built — it's <span class="accent">generated as you play</span>. Pairs of pipes appear on the right and slide left, creating a gap the bird must thread.</p>
+    <div class="grid g3">
+      <div class="card cy">
+        <h4>The objects</h4>
+        <p>Black rectangular pipes sit at the <b style="color:var(--cyan)">top</b> and <b style="color:var(--cyan)">bottom</b>, leaving a gap to fly through.</p>
+      </div>
+      <div class="card amber">
+        <h4>Dynamic behavior</h4>
+        <p>Pipes are spawned <b style="color:var(--amber)">programmatically</b> at intervals with varying vertical positions.</p>
+      </div>
+      <div class="card mag">
+        <h4>Game design</h4>
+        <p>Variability keeps play <b style="color:var(--magenta)">unpredictable</b>; constant spawning simulates forward motion.</p>
+      </div>
+    </div>
+    <div class="callout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+      <p>Three small scripts do all the work: one <b>moves</b> a pipe, one <b>spawns</b> copies of it, and one <b>destroys</b> pipes that leave the screen. Build them in that order.</p>
+    </div>
+  </section>
+
+  <!-- 3 · MOVING OBSTACLES CODE -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Script 1 of 3</div>
+    <h2>PipeMoveScript — Moving Obstacles</h2>
+    <p class="lead">Attach this to the pipe so it slides left every frame. A public speed makes it tunable from the Inspector without touching code.</p>
+    <div class="code">
+      <div class="code-head"><span class="fname">PipeMoveScript.cs</span><div class="dots"><i></i><i></i><i></i></div></div>
+      <pre><code><span class="ln">1</span><span class="kw">using</span> System.Collections;
+<span class="ln">2</span><span class="kw">using</span> System.Collections.Generic;
+<span class="ln">3</span><span class="kw">using</span> UnityEngine;
+<span class="ln">4</span>
+<span class="ln">5</span><span class="com">// Class for controlling pipe movement</span>
+<span class="ln">6</span><span class="kw">public class</span> <span class="ty">PipeMoveScript</span> : <span class="ty">MonoBehaviour</span>
+<span class="ln">7</span>{
+<span class="ln">8</span>    <span class="com">// Public variable to control the speed of the obstacle</span>
+<span class="ln">9</span>    <span class="kw">public float</span> moveSpeed = <span class="num">5</span>;
+<span class="ln">10</span>
+<span class="ln">11</span>    <span class="com">// Start: called before the first frame update</span>
+<span class="ln">12</span>    <span class="kw">void</span> <span class="fn">Start</span>()
+<span class="ln">13</span>    {
+<span class="ln">14</span>        <span class="com">// No initialization needed for this example</span>
+<span class="ln">15</span>    }
+<span class="ln">16</span>
+<span class="ln">17</span>    <span class="com">// Update: called once per frame</span>
+<span class="ln">18</span>    <span class="kw">void</span> <span class="fn">Update</span>()
+<span class="ln">19</span>    {
+<span class="ln">20</span>        <span class="com">// Move the obstacle to the left</span>
+<span class="ln">21</span>        transform.position = transform.position + (<span class="ty">Vector3</span>.left * moveSpeed) * <span class="ty">Time</span>.deltaTime;
+<span class="ln">22</span>    }
+<span class="ln">23</span>}</code></pre>
+    </div>
+  </section>
+
+  <!-- 4 · moveSpeed + Start -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Line by line</div>
+    <h2>The speed variable &amp; <code class="inline">Start()</code></h2>
+    <div class="grid g2">
+      <div class="card amber">
+        <h4><code class="inline">public float moveSpeed = 5;</code></h4>
+        <ul>
+          <li>Sets how fast each obstacle travels.</li>
+          <li><b style="color:var(--amber)">public</b> → editable in the Inspector, no code edits needed.</li>
+          <li>Default <b style="color:var(--amber)">5</b>, but tweak per pipe in the editor.</li>
+        </ul>
+      </div>
+      <div class="card cy">
+        <h4><code class="inline">void Start() { }</code></h4>
+        <ul>
+          <li>Runs <b style="color:var(--cyan)">once</b> when the object is first created.</li>
+          <li>Empty here — pipes need no setup before moving.</li>
+          <li>Left in as a placeholder for future logic.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      <p><b>Public vs private:</b> a <code class="inline" style="color:var(--amber);background:rgba(255,210,63,.1);border-color:rgba(255,210,63,.2)">public</code> field shows up as a slot in the Inspector. A <code class="inline">private</code> one stays internal to the script — you'll use both in the spawner.</p>
+    </div>
+  </section>
+
+  <!-- 5 · UPDATE + deltaTime DEMO -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Frame-independent motion</div>
+    <h2>The <code class="inline">Update()</code> movement line</h2>
+    <div class="code">
+      <div class="code-head"><span class="fname">movement</span><button class="copy" data-copy="transform.position = transform.position + (Vector3.left * moveSpeed) * Time.deltaTime;">copy</button></div>
+      <pre><code>transform.position = transform.position + (<span class="ty">Vector3</span>.left * moveSpeed) * <span class="ty">Time</span>.deltaTime;</code></pre>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div>
+        <ul class="feat">
+          <li class="cy"><b>transform.position</b> — the pipe's current location.</li>
+          <li class="cy"><b>Vector3.left</b> — a built-in vector pointing along −X (leftward).</li>
+          <li><b>moveSpeed</b> — scales how far it travels.</li>
+          <li><b>Time.deltaTime</b> — seconds since the last frame; makes speed frame-rate independent.</li>
+        </ul>
+      </div>
+      <div class="demo">
+        <div class="demo-title"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Why deltaTime matters</div>
+        <p style="font-size:13.5px;color:var(--muted)">Two machines run at different frame rates. <b style="color:var(--cyan)">Without</b> deltaTime the slower one falls behind. <b style="color:var(--green)">With</b> it, both travel the same real-world distance.</p>
+        <canvas id="dtCanvas" height="140"></canvas>
+        <div class="controls">
+          <button class="btn" id="dtToggle">Toggle deltaTime: ON</button>
+          <button class="btn ghost" id="dtReset">Reset</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · PREFABS -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Reusable blueprints</div>
+    <h2>Creating &amp; Using Prefabs</h2>
+    <p class="lead">A <span class="accent">Prefab</span> is a saved blueprint of a GameObject — all its children, components and properties in one reusable asset. Edit the prefab once and every spawned copy updates.</p>
+    <div class="grid g2">
+      <div class="card amber">
+        <h4>Make the prefab</h4>
+        <ul>
+          <li>Select the parent <b style="color:var(--amber)">Pipe</b> in the Hierarchy.</li>
+          <li>Drag it into the <b style="color:var(--amber)">Project</b> panel → creates the Prefab.</li>
+          <li>Delete the original from the Hierarchy; it now lives as a reusable asset.</li>
+        </ul>
+      </div>
+      <div class="card cy">
+        <h4>Build the spawner</h4>
+        <ul>
+          <li>Add a new empty GameObject; name it <b style="color:var(--cyan)">Pipe Spawner</b>.</li>
+          <li>Position it just <b style="color:var(--cyan)">right of the camera</b> in Scene view.</li>
+          <li>New pipes will be born here and slide left on their own.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <p><b>Key benefit:</b> change the prefab and all instances follow — consistency and scalability for free.</p>
+    </div>
+  </section>
+
+  <!-- 7 · SPAWNER REFERENCE -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Script 2 of 3 · Step A</div>
+    <h2>Reference the Prefab in code</h2>
+    <p class="lead">Attach a new <span class="accent">PipeSpawnScript</span> to the Pipe Spawner. First it needs a slot to hold the prefab it will clone.</p>
+    <div class="code">
+      <div class="code-head"><span class="fname">PipeSpawnScript.cs — first draft</span><div class="dots"><i></i><i></i><i></i></div></div>
+      <pre><code><span class="ln">1</span><span class="kw">using</span> System.Collections;
+<span class="ln">2</span><span class="kw">using</span> System.Collections.Generic;
+<span class="ln">3</span><span class="kw">using</span> UnityEngine;
+<span class="ln">4</span>
+<span class="ln">5</span><span class="kw">public class</span> <span class="ty">PipeSpawnScript</span> : <span class="ty">MonoBehaviour</span>
+<span class="ln">6</span>{
+<span class="ln">7</span>    <span class="kw">public</span> <span class="ty">GameObject</span> pipe;   <span class="com">// drag the Pipe prefab here</span>
+<span class="ln">8</span>
+<span class="ln">9</span>    <span class="kw">void</span> <span class="fn">Start</span>()  { }
+<span class="ln">10</span>    <span class="kw">void</span> <span class="fn">Update</span>() { }
+<span class="ln">11</span>}</code></pre>
+    </div>
+    <div class="callout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+      <p>In the Inspector, <b>drag the Pipe prefab</b> from the Project panel onto the <code class="inline" style="color:var(--amber);background:rgba(255,210,63,.1);border-color:rgba(255,210,63,.2)">Pipe</code> slot. That wires the variable to the asset.</p>
+    </div>
+  </section>
+
+  <!-- 8 · TIMER LOGIC + DEMO -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Script 2 of 3 · Step B</div>
+    <h2>Spawn on a timer</h2>
+    <div class="grid g2">
+      <div>
+        <div class="code">
+          <div class="code-head"><span class="fname">spawn loop</span><div class="dots"><i></i><i></i><i></i></div></div>
+          <pre><code><span class="kw">public float</span> spawnRate = <span class="num">2.0f</span>;
+<span class="kw">private float</span> timer = <span class="num">0.0f</span>;
+
+<span class="kw">void</span> <span class="fn">Update</span>()
+{
+    <span class="kw">if</span> (timer &lt; spawnRate)
+    {
+        timer += <span class="ty">Time</span>.deltaTime;
+    }
+    <span class="kw">else</span>
+    {
+        <span class="fn">Instantiate</span>(pipe,
+            transform.position,
+            transform.rotation);
+        timer = <span class="num">0</span>;
+    }
+}</code></pre>
+        </div>
+        <ul class="feat" style="margin-top:12px">
+          <li class="cy"><b>spawnRate</b> — seconds between pipes (tunable).</li>
+          <li><b>timer</b> — counts up; private, hidden from Inspector.</li>
+          <li class="cy">When timer ≥ spawnRate → spawn &amp; reset to 0.</li>
+        </ul>
+      </div>
+      <div class="demo">
+        <div class="demo-title"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>Live spawn timer</div>
+        <p style="font-size:13px;color:var(--muted)">Watch <code class="inline">timer</code> fill toward <code class="inline">spawnRate</code>. At the magenta line it fires <code class="inline">Instantiate</code> and resets.</p>
+        <div class="ctl" style="margin-top:14px">
+          <label>spawnRate <b id="srVal">2.0s</b></label>
+          <input type="range" id="srRange" min="0.4" max="4" step="0.1" value="2">
+        </div>
+        <div style="margin-top:14px">
+          <div class="timerbar"><div class="timerfill" id="timerFill"></div><div class="thresh"></div></div>
+        </div>
+        <div class="stat">
+          <div class="s"><span>timer</span><b id="timerNum">0.00</b></div>
+          <div class="s"><span>pipes spawned</span><b id="spawnCount">0</b></div>
+        </div>
+        <div class="controls">
+          <button class="btn" id="timerPlay">Pause</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · INSTANTIATE DEEP DIVE -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Key components</div>
+    <h2>How the pieces fit</h2>
+    <div class="grid g3">
+      <div class="card amber">
+        <h4>Instantiate(...)</h4>
+        <p>Clones the prefab. Takes three arguments:</p>
+        <ul>
+          <li><b style="color:var(--amber)">pipe</b> — what to clone</li>
+          <li><b style="color:var(--amber)">position</b> — where to place it</li>
+          <li><b style="color:var(--amber)">rotation</b> — its orientation</li>
+        </ul>
+      </div>
+      <div class="card cy">
+        <h4>Time.deltaTime</h4>
+        <p>Time elapsed since the last frame. Lets the timer count up smoothly and identically on any frame rate.</p>
+      </div>
+      <div class="card green">
+        <h4>The if / else</h4>
+        <p>Count up while under <code class="inline" style="font-size:.85em">spawnRate</code>; once reached, spawn and reset to zero. A clean repeating countdown.</p>
+      </div>
+    </div>
+    <div class="callout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+      <p>New pipes inherit the spawner's <b>position</b> and <b>rotation</b> — that's why the spawner sits off the right edge of the camera.</p>
+    </div>
+  </section>
+
+  <!-- 10 · MODULAR ALTERNATIVE + TOGGLE -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Refactor</div>
+    <h2>Two ways to write the spawner</h2>
+    <p class="lead">Same result, different structure. The modular version pulls spawning into its own method.</p>
+    <div class="seg" id="seg">
+      <button class="on" data-v="1">Version 1 · Inline</button>
+      <button data-v="2">Version 2 · Modular</button>
+    </div>
+    <div id="ver1">
+      <div class="code">
+        <div class="code-head"><span class="fname">PipeSpawnScript.cs — inline</span><div class="dots"><i></i><i></i><i></i></div></div>
+        <pre><code><span class="kw">void</span> <span class="fn">Update</span>()
+{
+    <span class="kw">if</span> (timer &lt; spawnRate)
+    {
+        timer += <span class="ty">Time</span>.deltaTime;
+    }
+    <span class="kw">else</span>
+    {
+        <span class="com">// spawning logic lives right here</span>
+        <span class="fn">Instantiate</span>(pipe, transform.position, transform.rotation);
+        timer = <span class="num">0</span>;
+    }
+}</code></pre>
+      </div>
+    </div>
+    <div id="ver2" style="display:none">
+      <div class="code">
+        <div class="code-head"><span class="fname">PipeSpawnScript.cs — modular</span><div class="dots"><i></i><i></i><i></i></div></div>
+        <pre><code><span class="kw">void</span> <span class="fn">Update</span>()
+{
+    timer += <span class="ty">Time</span>.deltaTime;
+    <span class="kw">if</span> (timer &gt;= spawnRate)
+    {
+        <span class="fn">SpawnPipe</span>();   <span class="com">// call the dedicated method</span>
+        timer = <span class="num">0.0f</span>;
+    }
+}
+
+<span class="kw">void</span> <span class="fn">SpawnPipe</span>()
+{
+    <span class="fn">Instantiate</span>(pipe, transform.position, <span class="ty">Quaternion</span>.identity);
+}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 · COMPARISON + RECOMMENDATION -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Inline vs modular</div>
+    <h2>Which script is better?</h2>
+    <table class="cmp">
+      <tr><th></th><th>Version 1 · Inline</th><th>Version 2 · Modular</th></tr>
+      <tr><td>Modularization</td><td class="v1">Spawn logic sits inside <code class="inline">Update()</code>; reusing it means duplicating code.</td><td class="v2">A dedicated <code class="inline">SpawnPipe()</code> can be called from anywhere — e.g. <code class="inline">Start()</code>.</td></tr>
+      <tr><td>Readability</td><td class="v1">Longer <code class="inline">Update()</code>; logic mixed with timing.</td><td class="v2">Short <code class="inline">Update()</code>; spawning concerns separated out.</td></tr>
+      <tr><td>Maintainability</td><td class="v1">Changes mean editing <code class="inline">Update()</code> directly.</td><td class="v2">Edit <code class="inline">SpawnPipe()</code> without touching timer logic.</td></tr>
+      <tr><td>Initial spawn</td><td class="v1">Has a commented hint to spawn on start.</td><td class="v2">Just call <code class="inline">SpawnPipe()</code> in <code class="inline">Start()</code>.</td></tr>
+    </table>
+    <div class="callout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#5ce39a" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+      <p><b style="color:var(--green)">Recommendation:</b> use Version 2. It's more modular, readable and maintainable. Spawn one pipe immediately by calling <code class="inline">spawnPipe()</code> in <code class="inline">Start()</code>, then add randomization next.</p>
+    </div>
+  </section>
+
+  <!-- 12 · RANDOMIZE Y + VISUALIZER -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Variety</div>
+    <h2>Randomize the pipe's Y position</h2>
+    <p class="lead">Right now every gap appears at the same height. Keep <span class="cy">X fixed</span> but randomize <span class="accent">Y</span> within a band around the spawner so each pair is different.</p>
+    <div class="grid g2">
+      <div>
+        <div class="code">
+          <div class="code-head"><span class="fname">spawnPipe() — randomized</span><button class="copy" data-copy="float lowestPoint = transform.position.y - heightOffset;&#10;float highestPoint = transform.position.y + heightOffset;&#10;Instantiate(pipe, new Vector3(transform.position.x, Random.Range(lowestPoint, highestPoint), 0), transform.rotation);">copy</button></div>
+          <pre><code><span class="kw">public float</span> heightOffset = <span class="num">10</span>;
+
+<span class="kw">void</span> <span class="fn">spawnPipe</span>()
+{
+    <span class="kw">float</span> lowestPoint  = transform.position.y - heightOffset;
+    <span class="kw">float</span> highestPoint = transform.position.y + heightOffset;
+
+    <span class="fn">Instantiate</span>(pipe,
+        <span class="kw">new</span> <span class="ty">Vector3</span>(
+            transform.position.x,
+            <span class="ty">Random</span>.<span class="fn">Range</span>(lowestPoint, highestPoint),
+            <span class="num">0</span>),
+        transform.rotation);
+}</code></pre>
+        </div>
+        <ul class="feat" style="margin-top:12px">
+          <li><b>heightOffset</b> — how far up/down pipes may appear.</li>
+          <li class="cy"><b>lowestPoint / highestPoint</b> — the spawner Y ± offset.</li>
+          <li class="cy"><b>Random.Range</b> — picks a Y inside that band.</li>
+        </ul>
+      </div>
+      <div class="demo">
+        <div class="demo-title"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><path d="M4 4v16h16"/><path d="M4 16l5-5 4 3 6-7"/></svg>Random.Range visualizer</div>
+        <p style="font-size:13px;color:var(--muted)">Drag <code class="inline">heightOffset</code> to widen the band, then spawn to see a pipe land at a random Y.</p>
+        <div class="rangeviz" id="rangeViz">
+          <div class="rangeband" id="rangeBand"></div>
+          <div class="spawner-dot" style="top:50%"></div>
+          <div class="pipe-marker" id="pipeMarker" style="top:50%"></div>
+          <div class="lbl" id="hiLbl" style="top:8px">highestPoint</div>
+          <div class="lbl" style="top:50%;transform:translateY(-50%);color:var(--amber)">transform.position.y</div>
+          <div class="lbl" id="loLbl" style="bottom:8px">lowestPoint</div>
+        </div>
+        <div class="ctl" style="margin-top:14px">
+          <label>heightOffset <b id="hoVal">10</b></label>
+          <input type="range" id="hoRange" min="2" max="14" step="1" value="10">
+        </div>
+        <div class="controls">
+          <button class="btn" id="spawnRand">Spawn pipe</button>
+          <div class="s" style="background:rgba(54,224,240,.06);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-width:120px"><span style="font-size:11px;color:var(--muted);text-transform:uppercase">random Y</span><b id="randY" style="font-size:18px;font-family:'JetBrains Mono',monospace;color:var(--amber)">—</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 · HOW IT WORKS TOGETHER -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>The full loop</div>
+    <h2>How the spawner works together</h2>
+    <div class="grid g3">
+      <div class="card amber"><h4>1 · Spawn on Start</h4><p>The first pipe appears instantly when the game begins, via <code class="inline" style="font-size:.85em">spawnPipe()</code> in <code class="inline" style="font-size:.85em">Start()</code>.</p></div>
+      <div class="card cy"><h4>2 · Spawn over time</h4><p><code class="inline" style="font-size:.85em">Update()</code> uses the timer to spawn at every <code class="inline" style="font-size:.85em">spawnRate</code> interval, resetting after each.</p></div>
+      <div class="card green"><h4>3 · Random heights</h4><p>Each pipe shares the spawner's X but gets a Y between <code class="inline" style="font-size:.85em">lowestPoint</code> and <code class="inline" style="font-size:.85em">highestPoint</code>.</p></div>
+    </div>
+    <div class="callout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>
+      <p>Together these give an endless, varied stream of obstacles — the heart of Flappy Bird's gameplay. One problem remains: those pipes never stop existing.</p>
+    </div>
+  </section>
+
+  <!-- 14 · DESTROY SCRIPT + DEMO -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Script 3 of 3</div>
+    <h2>Destroy off-screen obstacles</h2>
+    <p class="lead">Pipes that slide past the left edge are useless but still consume memory. Add a <span class="accent">deadZone</span> to <code class="inline">PipeMoveScript</code> and destroy any pipe that crosses it.</p>
+    <div class="grid g2">
+      <div>
+        <div class="code">
+          <div class="code-head"><span class="fname">PipeMoveScript.cs — with deadZone</span><div class="dots"><i></i><i></i><i></i></div></div>
+          <pre><code><span class="kw">public float</span> moveSpeed = <span class="num">5</span>;
+<span class="kw">public float</span> deadZone  = <span class="num">-45</span>;
+
+<span class="kw">void</span> <span class="fn">Update</span>()
+{
+    transform.position += (<span class="ty">Vector3</span>.left * moveSpeed) * <span class="ty">Time</span>.deltaTime;
+
+    <span class="kw">if</span> (transform.position.x &lt; deadZone)
+    {
+        <span class="fn">Destroy</span>(gameObject);
+    }
+}</code></pre>
+        </div>
+        <ul class="feat" style="margin-top:12px">
+          <li><b>deadZone = -45</b> — the X boundary past which a pipe dies.</li>
+          <li class="cy">If <code class="inline">position.x &lt; deadZone</code> → <code class="inline">Destroy(gameObject)</code>.</li>
+        </ul>
+      </div>
+      <div class="demo">
+        <div class="demo-title"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>deadZone in action</div>
+        <p style="font-size:13px;color:var(--muted)">Pipes scroll left and vanish when they cross the magenta deadZone line. Watch the live object count stay bounded.</p>
+        <canvas id="dzCanvas" height="150"></canvas>
+        <div class="stat">
+          <div class="s"><span>live pipes</span><b id="livePipes">0</b></div>
+          <div class="s"><span>destroyed</span><b id="killedPipes">0</b></div>
+        </div>
+        <div class="controls">
+          <button class="btn" id="dzPlay">Pause</button>
+          <button class="btn ghost" id="dzReset">Reset</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 · WHY IT MATTERS -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Why destroy them</div>
+    <h2>Cleanup keeps the game fast</h2>
+    <div class="grid g3">
+      <div class="card green"><h4>Prevents memory leaks</h4><p>Hundreds of off-screen pipes would pile up and slow the game over time.</p></div>
+      <div class="card cy"><h4>Optimizes performance</h4><p>Removing objects the player can't see keeps the frame rate smooth.</p></div>
+      <div class="card amber"><h4>Keeps the scene clean</h4><p>No invisible clutter lingering far to the left of the camera.</p></div>
+    </div>
+    <div class="callout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+      <p>Spawn responsibly, destroy aggressively. A steady population of on-screen pipes is the sign of a well-tuned endless runner.</p>
+    </div>
+  </section>
+
+  <!-- 16 · LIVE MINI GAME -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Putting it together</div>
+    <h2>All three scripts, running</h2>
+    <p class="lead">Spawn (timer) + randomize (Y) + move (deltaTime) + destroy (deadZone), all at once. Tap <span class="kbd">Flap</span> or press <span class="kbd">↑</span> to nudge the bird.</p>
+    <div class="demo">
+      <canvas id="gameCanvas" height="300"></canvas>
+      <div class="controls">
+        <button class="btn" id="gameFlap">Flap ↑</button>
+        <button class="btn ghost" id="gamePlay">Pause</button>
+        <div class="ctl" style="max-width:200px">
+          <label>spawnRate <b id="gSrVal">1.8s</b></label>
+          <input type="range" id="gSr" min="0.8" max="3" step="0.1" value="1.8">
+        </div>
+        <div class="ctl" style="max-width:200px">
+          <label>heightOffset <b id="gHoVal">5</b></label>
+          <input type="range" id="gHo" min="1" max="9" step="1" value="5">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 · FULL SCRIPT: SPAWNER -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Complete source · 1 of 2</div>
+    <h2>Full PipeSpawnScript.cs</h2>
+    <div class="code">
+      <div class="code-head"><span class="fname">PipeSpawnScript.cs</span><button class="copy" data-copy="using System.Collections;&#10;using System.Collections.Generic;&#10;using UnityEngine;&#10;&#10;public class PipeSpawnScript : MonoBehaviour&#10;{&#10;    public GameObject pipe;&#10;    public float spawnRate = 2;&#10;    private float timer = 0;&#10;    public float heightOffset = 10;&#10;&#10;    // Start is called before the first frame update&#10;    void Start()&#10;    {&#10;        spawnPipe();&#10;    }&#10;&#10;    // Update is called once per frame&#10;    void Update()&#10;    {&#10;        if (timer < spawnRate)&#10;        {&#10;            timer = timer + Time.deltaTime;&#10;        }&#10;        else&#10;        {&#10;            spawnPipe();&#10;            timer = 0;&#10;        }&#10;    }&#10;&#10;    void spawnPipe()&#10;    {&#10;        float lowestPoint = transform.position.y - heightOffset;&#10;        float highestPoint = transform.position.y + heightOffset;&#10;&#10;        Instantiate(pipe, new Vector3(transform.position.x, Random.Range(lowestPoint, highestPoint), 0), transform.rotation);&#10;    }&#10;}">copy all</button></div>
+      <pre><code><span class="ln">1</span><span class="kw">using</span> System.Collections;
+<span class="ln">2</span><span class="kw">using</span> System.Collections.Generic;
+<span class="ln">3</span><span class="kw">using</span> UnityEngine;
+<span class="ln">4</span>
+<span class="ln">5</span><span class="kw">public class</span> <span class="ty">PipeSpawnScript</span> : <span class="ty">MonoBehaviour</span>
+<span class="ln">6</span>{
+<span class="ln">7</span>    <span class="kw">public</span> <span class="ty">GameObject</span> pipe;
+<span class="ln">8</span>    <span class="kw">public float</span> spawnRate = <span class="num">2</span>;
+<span class="ln">9</span>    <span class="kw">private float</span> timer = <span class="num">0</span>;
+<span class="ln">10</span>    <span class="kw">public float</span> heightOffset = <span class="num">10</span>;
+<span class="ln">11</span>
+<span class="ln">12</span>    <span class="com">// Start is called before the first frame update</span>
+<span class="ln">13</span>    <span class="kw">void</span> <span class="fn">Start</span>()
+<span class="ln">14</span>    {
+<span class="ln">15</span>        <span class="fn">spawnPipe</span>();
+<span class="ln">16</span>    }
+<span class="ln">17</span>
+<span class="ln">18</span>    <span class="com">// Update is called once per frame</span>
+<span class="ln">19</span>    <span class="kw">void</span> <span class="fn">Update</span>()
+<span class="ln">20</span>    {
+<span class="ln">21</span>        <span class="kw">if</span> (timer &lt; spawnRate)
+<span class="ln">22</span>        {
+<span class="ln">23</span>            timer = timer + <span class="ty">Time</span>.deltaTime;
+<span class="ln">24</span>        }
+<span class="ln">25</span>        <span class="kw">else</span>
+<span class="ln">26</span>        {
+<span class="ln">27</span>            <span class="fn">spawnPipe</span>();
+<span class="ln">28</span>            timer = <span class="num">0</span>;
+<span class="ln">29</span>        }
+<span class="ln">30</span>    }
+<span class="ln">31</span>
+<span class="ln">32</span>    <span class="kw">void</span> <span class="fn">spawnPipe</span>()
+<span class="ln">33</span>    {
+<span class="ln">34</span>        <span class="kw">float</span> lowestPoint  = transform.position.y - heightOffset;
+<span class="ln">35</span>        <span class="kw">float</span> highestPoint = transform.position.y + heightOffset;
+<span class="ln">36</span>
+<span class="ln">37</span>        <span class="fn">Instantiate</span>(pipe, <span class="kw">new</span> <span class="ty">Vector3</span>(transform.position.x, <span class="ty">Random</span>.<span class="fn">Range</span>(lowestPoint, highestPoint), <span class="num">0</span>), transform.rotation);
+<span class="ln">38</span>    }
+<span class="ln">39</span>}</code></pre>
+    </div>
+  </section>
+
+  <!-- 18 · FULL SCRIPT: MOVE -->
+  <section class="slide">
+    <div class="eyebrow"><span class="dot"></span>Complete source · 2 of 2</div>
+    <h2>Full PipeMoveScript.cs</h2>
+    <div class="code">
+      <div class="code-head"><span class="fname">PipeMoveScript.cs</span><button class="copy" data-copy="using System.Collections;&#10;using System.Collections.Generic;&#10;using UnityEngine;&#10;&#10;public class PipeMoveScript : MonoBehaviour&#10;{&#10;    public float moveSpeed = 5;&#10;    public float deadZone = -45;&#10;&#10;    // Start is called before the first frame update&#10;    void Start()&#10;    {&#10;&#10;    }&#10;&#10;    // Update is called once per frame&#10;    void Update()&#10;    {&#10;        transform.position = transform.position + (Vector3.left * moveSpeed) * Time.deltaTime;&#10;&#10;        if (transform.position.x < deadZone)&#10;        {&#10;            Destroy(gameObject);&#10;        }&#10;    }&#10;}">copy all</button></div>
+      <pre><code><span class="ln">1</span><span class="kw">using</span> System.Collections;
+<span class="ln">2</span><span class="kw">using</span> System.Collections.Generic;
+<span class="ln">3</span><span class="kw">using</span> UnityEngine;
+<span class="ln">4</span>
+<span class="ln">5</span><span class="kw">public class</span> <span class="ty">PipeMoveScript</span> : <span class="ty">MonoBehaviour</span>
+<span class="ln">6</span>{
+<span class="ln">7</span>    <span class="kw">public float</span> moveSpeed = <span class="num">5</span>;
+<span class="ln">8</span>    <span class="kw">public float</span> deadZone  = <span class="num">-45</span>;
+<span class="ln">9</span>
+<span class="ln">10</span>    <span class="com">// Start is called before the first frame update</span>
+<span class="ln">11</span>    <span class="kw">void</span> <span class="fn">Start</span>()
+<span class="ln">12</span>    {
+<span class="ln">13</span>
+<span class="ln">14</span>    }
+<span class="ln">15</span>
+<span class="ln">16</span>    <span class="com">// Update is called once per frame</span>
+<span class="ln">17</span>    <span class="kw">void</span> <span class="fn">Update</span>()
+<span class="ln">18</span>    {
+<span class="ln">19</span>        transform.position = transform.position + (<span class="ty">Vector3</span>.left * moveSpeed) * <span class="ty">Time</span>.deltaTime;
+<span class="ln">20</span>
+<span class="ln">21</span>        <span class="kw">if</span> (transform.position.x &lt; deadZone)
+<span class="ln">22</span>        {
+<span class="ln">23</span>            <span class="fn">Destroy</span>(gameObject);
+<span class="ln">24</span>        }
+<span class="ln">25</span>    }
+<span class="ln">26</span>}</code></pre>
+    </div>
+    <div class="callout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#5ce39a" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+      <p><b style="color:var(--green)">Done.</b> Spawner on the empty GameObject, move+destroy on the pipe prefab. Press Play and the bird has an endless course to fly through.</p>
+    </div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button id="prevBtn">← Prev</button>
+  <div class="counter"><b id="cur">1</b> / <span id="total">18</span></div>
+  <button id="nextBtn">Next →</button>
+</div>
+
+<script>
+/* ===================== DECK NAV ===================== */
+const slides=[...document.querySelectorAll('.slide')];
+const total=slides.length;
+let idx=0;
+const cur=document.getElementById('cur'),
+      prog=document.getElementById('progress'),
+      prevBtn=document.getElementById('prevBtn'),
+      nextBtn=document.getElementById('nextBtn'),
+      dotsNav=document.getElementById('dotsNav');
+document.getElementById('total').textContent=total;
+slides.forEach((_,i)=>{const d=document.createElement('i');d.onclick=()=>go(i);dotsNav.appendChild(d);});
+const dots=[...dotsNav.children];
+function go(n){
+  idx=Math.max(0,Math.min(total-1,n));
+  slides.forEach((s,i)=>s.classList.toggle('active',i===idx));
+  dots.forEach((d,i)=>d.classList.toggle('on',i===idx));
+  cur.textContent=idx+1;
+  prog.style.width=((idx+1)/total*100)+'%';
+  prevBtn.disabled=idx===0;nextBtn.disabled=idx===total-1;
+  slides[idx].scrollTop=0;
+}
+prevBtn.onclick=()=>go(idx-1);
+nextBtn.onclick=()=>go(idx+1);
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(idx+1);}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(idx-1);}
+  if(e.key==='Home')go(0); if(e.key==='End')go(total-1);
+});
+go(0);
+
+/* ===================== COPY BUTTONS ===================== */
+document.querySelectorAll('.copy').forEach(b=>{
+  b.onclick=()=>{
+    navigator.clipboard.writeText(b.dataset.copy).then(()=>{
+      const t=b.textContent;b.textContent='copied ✓';b.style.color='var(--green)';
+      setTimeout(()=>{b.textContent=t;b.style.color='';},1300);
+    });
+  };
+});
+
+/* ===================== deltaTime DEMO ===================== */
+(()=>{
+  const cv=document.getElementById('dtCanvas');if(!cv)return;
+  const ctx=cv.getContext('2d');let on=true,t0=performance.now();
+  let aX=0,bX=0,aT=0,bT=0; // a=60fps sim, b=30fps sim
+  function size(){cv.width=cv.clientWidth;}
+  size();addEventListener('resize',size);
+  const SPEED=70; // px/sec
+  let last=performance.now();
+  function frame(now){
+    const dt=Math.min(.05,(now-last)/1000);last=now;
+    const w=cv.width;
+    // machine A: 60fps -> step each frame; machine B: 30fps -> step half as often
+    bT+=dt;
+    if(on){
+      aX+=SPEED*dt;          // correct: distance scales with real time
+      if(bT>=1/30){bX+=SPEED*dt; }
+    }else{
+      aX+=SPEED*(1/60);      // wrong: fixed step per frame
+      if(bT>=1/30){bX+=SPEED*(1/30); bT=0;}
+    }
+    if(aX>w-30)aX=0; if(bX>w-30)bX=0;
+    ctx.clearRect(0,0,w,cv.height);
+    // tracks
+    ctx.strokeStyle='rgba(54,224,240,.15)';ctx.lineWidth=1;
+    [40,100].forEach(y=>{ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();});
+    drawPipe(aX,40,'#36e0f0','60 fps');
+    drawPipe(bX,100,'#ff5b9b','30 fps');
+    requestAnimationFrame(frame);
+  }
+  function drawPipe(x,y,c,label){
+    ctx.fillStyle=c;ctx.fillRect(x,y-12,26,24);
+    ctx.fillStyle='#93a4d6';ctx.font='11px monospace';ctx.fillText(label,4,y-16);
+  }
+  requestAnimationFrame(frame);
+  document.getElementById('dtToggle').onclick=function(){on=!on;aX=bX=0;bT=0;this.textContent='Toggle deltaTime: '+(on?'ON':'OFF');this.style.background=on?'var(--amber)':'var(--magenta)';this.style.borderColor=on?'var(--amber)':'var(--magenta)';};
+  document.getElementById('dtReset').onclick=()=>{aX=bX=0;bT=0;};
+})();
+
+/* ===================== SPAWN TIMER DEMO ===================== */
+(()=>{
+  const fill=document.getElementById('timerFill');if(!fill)return;
+  const num=document.getElementById('timerNum'),cnt=document.getElementById('spawnCount'),
+        srR=document.getElementById('srRange'),srV=document.getElementById('srVal'),
+        play=document.getElementById('timerPlay');
+  let timer=0,rate=2,count=0,running=true,last=performance.now();
+  srR.oninput=()=>{rate=+srR.value;srV.textContent=rate.toFixed(1)+'s';};
+  play.onclick=()=>{running=!running;play.textContent=running?'Pause':'Play';last=performance.now();};
+  function loop(now){
+    const dt=Math.min(.05,(now-last)/1000);last=now;
+    if(running){
+      if(timer<rate){timer+=dt;}
+      else{timer=0;count++;cnt.textContent=count;flash();}
+    }
+    fill.style.width=Math.min(100,timer/rate*100)+'%';
+    num.textContent=timer.toFixed(2);
+    requestAnimationFrame(loop);
+  }
+  function flash(){fill.style.background='var(--amber)';setTimeout(()=>fill.style.background='linear-gradient(90deg,var(--cyan),var(--green))',120);}
+  requestAnimationFrame(loop);
+})();
+
+/* ===================== VERSION TOGGLE ===================== */
+(()=>{
+  const seg=document.getElementById('seg');if(!seg)return;
+  seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    const v=b.dataset.v;
+    document.getElementById('ver1').style.display=v==='1'?'block':'none';
+    document.getElementById('ver2').style.display=v==='2'?'block':'none';
+  });
+})();
+
+/* ===================== RANDOM.RANGE VISUALIZER ===================== */
+(()=>{
+  const viz=document.getElementById('rangeViz');if(!viz)return;
+  const band=document.getElementById('rangeBand'),marker=document.getElementById('pipeMarker'),
+        hoR=document.getElementById('hoRange'),hoV=document.getElementById('hoVal'),
+        randY=document.getElementById('randY'),btn=document.getElementById('spawnRand'),
+        hi=document.getElementById('hiLbl'),lo=document.getElementById('loLbl');
+  const MAX=14; // matches slider max
+  function draw(){
+    const off=+hoR.value;hoV.textContent=off;
+    const half=(off/MAX)*42; // % of half-height the band spans
+    band.style.top=(50-half)+'%';band.style.bottom=(50-half)+'%';
+    hi.style.top=(50-half)+'%';hi.style.bottom='';
+    lo.style.bottom=(50-half)+'%';lo.style.top='';
+  }
+  hoR.oninput=draw;draw();
+  btn.onclick=()=>{
+    const off=+hoR.value;
+    const yVal=(Math.random()*2-1)*off;        // Random.Range(-off,+off) around spawner y=0
+    const half=(off/MAX)*42;
+    const topPct=50-(yVal/off)*half;
+    marker.style.top=topPct+'%';
+    randY.textContent=yVal.toFixed(2);
+    marker.style.background='var(--amber)';
+    setTimeout(()=>marker.style.background='#0c0f1f',300);
+  };
+})();
+
+/* ===================== DEADZONE DEMO ===================== */
+(()=>{
+  const cv=document.getElementById('dzCanvas');if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const live=document.getElementById('livePipes'),killed=document.getElementById('killedPipes');
+  let pipes=[],spawnT=0,killCount=0,running=true,last=performance.now();
+  function size(){cv.width=cv.clientWidth;}
+  size();addEventListener('resize',size);
+  const RATE=1.0,SPEED=90,GAP=70;
+  function loop(now){
+    const dt=Math.min(.05,(now-last)/1000);last=now;
+    const w=cv.width,h=cv.height,dead=-50;
+    if(running){
+      spawnT+=dt;
+      if(spawnT>=RATE){spawnT=0;const gy=h*0.3+Math.random()*h*0.4;pipes.push({x:w+30,gy});}
+      pipes.forEach(p=>p.x-=SPEED*dt);
+      const before=pipes.length;
+      pipes=pipes.filter(p=>p.x>dead);
+      killCount+=before-pipes.length;
+    }
+    ctx.clearRect(0,0,w,h);
+    // deadZone line
+    ctx.strokeStyle='#ff5b9b';ctx.setLineDash([5,5]);ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(2,0);ctx.lineTo(2,h);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#ff5b9b';ctx.font='10px monospace';ctx.fillText('deadZone',6,14);
+    pipes.forEach(p=>{
+      ctx.fillStyle='#0c0f1f';ctx.strokeStyle='#2a3c7a';ctx.lineWidth=1.5;
+      ctx.fillRect(p.x,0,28,p.gy-GAP/2);ctx.strokeRect(p.x,0,28,p.gy-GAP/2);
+      ctx.fillRect(p.x,p.gy+GAP/2,28,h-(p.gy+GAP/2));ctx.strokeRect(p.x,p.gy+GAP/2,28,h-(p.gy+GAP/2));
+    });
+    live.textContent=pipes.length;killed.textContent=killCount;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  document.getElementById('dzPlay').onclick=function(){running=!running;this.textContent=running?'Pause':'Play';last=performance.now();};
+  document.getElementById('dzReset').onclick=()=>{pipes=[];killCount=0;spawnT=0;};
+})();
+
+/* ===================== MINI GAME ===================== */
+(()=>{
+  const cv=document.getElementById('gameCanvas');if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const srR=document.getElementById('gSr'),srV=document.getElementById('gSrVal'),
+        hoR=document.getElementById('gHo'),hoV=document.getElementById('gHoVal');
+  let pipes=[],spawnT=99,rate=1.8,off=5,running=true,last=performance.now();
+  let bird={y:150,vy:0};
+  function size(){cv.width=cv.clientWidth;}
+  size();addEventListener('resize',size);
+  srR.oninput=()=>{rate=+srR.value;srV.textContent=rate.toFixed(1)+'s';};
+  hoR.oninput=()=>{off=+hoR.value;hoV.textContent=off;};
+  const SPEED=120,GAP=90,GRAV=900,FLAP=-320;
+  function flap(){bird.vy=FLAP;}
+  document.getElementById('gameFlap').onclick=flap;
+  document.getElementById('gamePlay').onclick=function(){running=!running;this.textContent=running?'Pause':'Play';last=performance.now();};
+  addEventListener('keydown',e=>{if(e.key==='ArrowUp'&&slides[idx]===cv.closest('.slide')){e.preventDefault();flap();}});
+  function loop(now){
+    const dt=Math.min(.04,(now-last)/1000);last=now;
+    const w=cv.width,h=cv.height;
+    if(running){
+      spawnT+=dt;
+      if(spawnT>=rate){spawnT=0;const center=h/2+(Math.random()*2-1)*(off/9)*(h*0.32);pipes.push({x:w+30,c:center});}
+      pipes.forEach(p=>p.x-=SPEED*dt);
+      pipes=pipes.filter(p=>p.x>-60);
+      bird.vy+=GRAV*dt;bird.y+=bird.vy*dt;
+      if(bird.y>h-14){bird.y=h-14;bird.vy=0;} if(bird.y<14){bird.y=14;bird.vy=0;}
+    }
+    ctx.fillStyle='#f4c2d0';ctx.fillRect(0,0,w,h);
+    pipes.forEach(p=>{
+      ctx.fillStyle='#1a1530';ctx.strokeStyle='#fff';ctx.lineWidth=3;
+      ctx.fillRect(p.x,0,40,p.c-GAP/2);
+      ctx.fillRect(p.x,p.c+GAP/2,40,h-(p.c+GAP/2));
+      ctx.beginPath();ctx.moveTo(p.x,p.c-GAP/2);ctx.lineTo(p.x+40,p.c-GAP/2);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(p.x,p.c+GAP/2);ctx.lineTo(p.x+40,p.c+GAP/2);ctx.stroke();
+    });
+    // bird
+    ctx.fillStyle='#e0306b';ctx.beginPath();ctx.arc(70,bird.y,14,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillRect(76,bird.y-4,8,3);
+    ctx.fillStyle='#1a1530';ctx.beginPath();ctx.arc(74,bird.y-3,2.4,0,7);ctx.fill();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
