@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAC280 · Midterm Practice Console</title>
+<style>
+  :root{
+    --bg:#17191d;
+    --panel:#24272c;
+    --panel-hd:#2f3339;
+    --panel-in:#1c1f23;
+    --line:#3a3f46;
+    --sky:#70c5ce;        /* flappy sky */
+    --pipe:#8bd94a;       /* pipe green */
+    --bird:#f7d354;       /* bird yellow */
+    --red:#ef6a6a;
+    --ink:#e6e9ec;
+    --muted:#9aa3ad;
+    --mono:'Consolas','Courier New',ui-monospace,monospace;
+    --sans:'Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:var(--sans);line-height:1.55;min-height:100vh;
+  }
+  .wrap{max-width:900px;margin:0 auto;padding:30px 20px 90px}
+
+  /* ---------- header : unity editor chrome ---------- */
+  header{
+    border:1px solid var(--line);border-radius:8px;overflow:hidden;
+    background:var(--panel);
+  }
+  .titlebar{
+    background:var(--panel-hd);
+    padding:8px 14px;display:flex;align-items:center;gap:8px;
+    border-bottom:1px solid var(--line);
+    font-family:var(--mono);font-size:.72rem;color:var(--muted);
+    letter-spacing:.06em;
+  }
+  .titlebar .dots{display:flex;gap:6px}
+  .titlebar .dots i{width:10px;height:10px;border-radius:50%;background:#4a4f57;display:block}
+  .titlebar .dots i:nth-child(1){background:var(--red)}
+  .titlebar .dots i:nth-child(2){background:var(--bird)}
+  .titlebar .dots i:nth-child(3){background:var(--pipe)}
+  .hero{padding:26px 26px 22px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  .hero .bird{flex-shrink:0}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;color:var(--sky);text-transform:uppercase}
+  h1{font-family:var(--mono);font-size:clamp(1.35rem,4vw,1.9rem);color:var(--ink);margin:.3rem 0 .35rem;letter-spacing:.02em}
+  h1 b{color:var(--pipe)}
+  .hero p{color:var(--muted);font-size:.93rem;max-width:62ch}
+
+  /* pixel bird */
+  .bird svg{image-rendering:pixelated;display:block}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:sticky;top:0;z-index:20;
+    display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+    background:rgba(23,25,29,.94);backdrop-filter:blur(4px);
+    border:1px solid var(--line);border-radius:8px;
+    padding:10px 16px;margin:16px 0 8px;
+    font-family:var(--mono);font-size:.8rem;
+  }
+  .hud .lbl{color:var(--muted);letter-spacing:.12em;text-transform:uppercase;font-size:.64rem}
+  .hud .val{color:var(--bird);font-size:1.05rem;letter-spacing:.08em}
+  .hud .bar{flex:1;min-width:130px;height:8px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--panel-in)}
+  .hud .bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#5a9e2f,var(--pipe));transition:width .4s ease}
+  .hud button{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;background:none;border:1px solid var(--line);color:var(--muted);border-radius:5px;padding:5px 10px;cursor:pointer}
+  .hud button:hover{color:var(--ink);border-color:var(--sky)}
+
+  nav.topics{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 30px}
+  nav.topics a{
+    font-family:var(--mono);font-size:.7rem;letter-spacing:.05em;
+    color:var(--sky);text-decoration:none;border:1px solid var(--line);
+    border-radius:20px;padding:5px 13px;background:var(--panel);
+    transition:.15s;
+  }
+  nav.topics a:hover{border-color:var(--pipe);color:var(--pipe)}
+
+  /* ---------- panels (sections) ---------- */
+  section{margin-bottom:44px;scroll-margin-top:70px}
+  .panel{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+  .panel-hd{
+    background:var(--panel-hd);border-bottom:1px solid var(--line);
+    padding:9px 16px;display:flex;align-items:center;gap:10px;
+  }
+  .panel-hd .tab{
+    font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;
+    background:var(--panel-in);border:1px solid var(--line);border-bottom:none;
+    color:var(--pipe);padding:3px 10px;border-radius:4px 4px 0 0;
+    text-transform:uppercase;transform:translateY(5px);
+  }
+  .panel-hd h2{font-family:var(--mono);font-size:.95rem;font-weight:600;color:var(--ink);letter-spacing:.02em}
+  .panel-hd .count{margin-left:auto;font-family:var(--mono);font-size:.66rem;color:var(--muted)}
+  .panel-bd{padding:18px 20px 20px}
+
+  .hint{
+    border-left:2px solid var(--sky);background:rgba(112,197,206,.06);
+    padding:10px 14px;border-radius:0 6px 6px 0;
+    color:var(--muted);font-size:.88rem;margin-bottom:18px;
+  }
+  .hint b{color:var(--sky);font-weight:600}
+  .hint code, .stem code{font-family:var(--mono);color:var(--bird);font-size:.86em}
+
+  /* ---------- typed answer items ---------- */
+  .ti{border:1px solid var(--line);border-radius:6px;background:var(--panel-in);padding:14px 16px;margin-bottom:12px}
+  .ti .num{font-family:var(--mono);font-size:.62rem;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+  .ti .stem{margin:.35rem 0 .7rem;font-size:.94rem}
+  .ti-row{display:flex;gap:8px;flex-wrap:wrap}
+  .ti input[type=text]{
+    font-family:var(--mono);font-size:.92rem;flex:1;min-width:180px;
+    background:var(--bg);border:1px solid var(--line);color:var(--ink);
+    border-radius:5px;padding:8px 12px;
+  }
+  .ti input[type=text]:focus{outline:none;border-color:var(--sky)}
+  .ti input.ok{border-color:var(--pipe);color:var(--pipe)}
+  .ti input.no{border-color:var(--red)}
+  .btn{
+    font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;
+    border-radius:5px;padding:8px 14px;cursor:pointer;
+    border:1px solid #5a9e2f;background:rgba(139,217,74,.12);color:var(--pipe);
+  }
+  .btn:hover{background:rgba(139,217,74,.2)}
+  .btn.ghost{border-color:var(--line);background:none;color:var(--muted)}
+  .btn.ghost:hover{color:var(--ink);border-color:var(--sky)}
+  .fb{display:none;margin-top:10px;font-size:.86rem;border-radius:5px;padding:9px 13px}
+  .fb.show{display:block}
+  .fb.ok{border:1px solid #4c7a2c;background:rgba(139,217,74,.07)}
+  .fb.no{border:1px solid rgba(239,106,106,.5);background:rgba(239,106,106,.06)}
+  .fb .vlabel{font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;display:block;margin-bottom:3px}
+  .fb.ok .vlabel{color:var(--pipe)}
+  .fb.no .vlabel{color:var(--red)}
+  .fb code{font-family:var(--mono);color:var(--bird);font-size:.86em}
+
+  /* ---------- code fill-ins ---------- */
+  .code{
+    font-family:var(--mono);font-size:.86rem;line-height:1.7;
+    background:var(--bg);border:1px solid var(--line);border-radius:6px;
+    padding:14px 16px;overflow-x:auto;white-space:pre;color:#c8ced6;
+    margin:.4rem 0 .7rem;
+  }
+  .code .kw{color:#6f9fd8}.code .ty{color:#67c8a4}.code .st{color:#d09a6a}.code .cm{color:#6b7480}
+  .code input{
+    font-family:var(--mono);font-size:.86rem;
+    background:#24272c;border:1px dashed var(--bird);color:var(--bird);
+    border-radius:4px;padding:1px 8px;width:12ch;text-align:center;
+  }
+  .code input:focus{outline:none;border-style:solid}
+  .code input.ok{border-color:var(--pipe);color:var(--pipe);border-style:solid}
+  .code input.no{border-color:var(--red);color:var(--red)}
+
+  /* ---------- matching ---------- */
+  .match{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .mcol{display:grid;gap:8px;align-content:start}
+  .mitem{
+    font-size:.87rem;text-align:left;width:100%;
+    border:1px solid var(--line);border-radius:6px;background:var(--panel-in);
+    color:var(--ink);padding:10px 12px;cursor:pointer;font-family:var(--sans);
+    transition:border-color .12s,background .12s;
+  }
+  .mitem code{font-family:var(--mono);color:var(--bird);font-size:.88em}
+  .mitem:hover{border-color:var(--sky)}
+  .mitem.sel{border-color:var(--bird);background:rgba(247,211,84,.08)}
+  .mitem.done{border-color:#4c7a2c;background:rgba(139,217,74,.08);color:var(--muted);cursor:default}
+  .mitem.done code{color:var(--pipe)}
+  .mitem.flash{border-color:var(--red);background:rgba(239,106,106,.1)}
+  .mnote{font-family:var(--mono);font-size:.68rem;color:var(--muted);letter-spacing:.08em;margin-bottom:10px}
+  .mdone-msg{display:none;margin-top:8px}
+  @media(max-width:560px){.match{grid-template-columns:1fr}}
+
+  /* ---------- flip cards ---------- */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .card{
+    border:1px solid var(--line);border-radius:6px;background:var(--panel-in);
+    padding:14px 16px;display:flex;flex-direction:column;gap:10px;
+  }
+  .card .q{font-size:.9rem}
+  .card .a{display:none;font-size:.87rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+  .card .a b{color:var(--pipe)}
+  .card.revealed .a{display:block}
+  .card .card-btns{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+  .card .self{display:none;gap:8px}
+  .card.revealed .self{display:flex}
+  .card.revealed .reveal-btn{display:none}
+  .btn.tiny{font-size:.64rem;padding:6px 10px}
+  .btn.red{border-color:rgba(239,106,106,.6);background:rgba(239,106,106,.08);color:var(--red)}
+  .card.got{border-color:#4c7a2c}
+  .card.again{border-color:rgba(239,106,106,.55)}
+
+  /* ---------- checklist ---------- */
+  .check ul{list-style:none;display:grid;gap:8px;grid-template-columns:1fr}
+  @media(min-width:640px){.check ul{grid-template-columns:1fr 1fr}}
+  .check li{font-size:.88rem;color:var(--muted);padding-left:22px;position:relative}
+  .check li::before{content:"▸";position:absolute;left:4px;color:var(--pipe);font-family:var(--mono)}
+
+  footer{margin-top:50px;text-align:center;font-family:var(--mono);font-size:.66rem;color:var(--muted);letter-spacing:.12em}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="titlebar">
+    <span class="dots"><i></i><i></i><i></i></span>
+    <span>MAC280_MidtermReview.unity — Game Programming — LaGuardia CC</span>
+  </div>
+  <div class="hero">
+    <div class="bird" aria-hidden="true">
+      <svg width="72" height="60" viewBox="0 0 12 10">
+        <rect x="2" y="2" width="8" height="6" fill="#f7d354"/>
+        <rect x="3" y="1" width="6" height="1" fill="#f7d354"/>
+        <rect x="7" y="2" width="3" height="3" fill="#ffffff"/>
+        <rect x="9" y="3" width="1" height="1" fill="#17191d"/>
+        <rect x="9" y="5" width="3" height="2" fill="#ef6a6a"/>
+        <rect x="1" y="4" width="4" height="2" fill="#e8b93c"/>
+        <rect x="3" y="8" width="6" height="1" fill="#e8b93c"/>
+      </svg>
+    </div>
+    <div>
+      <div class="eyebrow">MAC280 · Game Programming with Unity</div>
+      <h1>MIDTERM <b>PRACTICE CONSOLE</b></h1>
+      <p>No multiple choice here — you'll type answers from memory, complete real code, match concepts, and quiz yourself with flip cards. If you can do this without hints, the midterm's format will feel easy.</p>
+    </div>
+  </div>
+</header>
+
+<div class="hud">
+  <div><span class="lbl">Score</span><br><span class="val" id="hudScore">0 / 0</span></div>
+  <div class="bar" aria-hidden="true"><i id="hudBar"></i></div>
+  <div><span class="lbl">Answered</span><br><span class="val" id="hudDone">0%</span></div>
+  <button id="resetBtn" type="button">RESET</button>
+</div>
+
+<nav class="topics" aria-label="Topics">
+  <a href="#t1">Editor &amp; Panels</a>
+  <a href="#t2">Components &amp; Physics</a>
+  <a href="#t3">Scripting</a>
+  <a href="#t4">Code Fill-Ins</a>
+  <a href="#t5">Matching</a>
+  <a href="#t6">Flip Cards</a>
+</nav>
+
+<!-- ================= 1. PANELS — typed ================= -->
+<section id="t1">
+  <div class="panel">
+    <div class="panel-hd"><span class="tab">Recall</span><h2>Unity Editor &amp; Panels — type the answer</h2><span class="count" data-count="t1"></span></div>
+    <div class="panel-bd">
+      <div class="hint"><b>Review:</b> Know each panel's job — <b>Hierarchy</b> (all GameObjects in the scene), <b>Inspector</b> (properties of the selection), <b>Project</b> (browse &amp; search assets), <b>Scene</b> (visual editing), <b>Game</b> (what the player sees). On the exam you must pick these apart confidently.</div>
+      <div class="tzone" data-topic="t1"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2. COMPONENTS — typed ================= -->
+<section id="t2">
+  <div class="panel">
+    <div class="panel-hd"><span class="tab">Recall</span><h2>GameObjects, Components &amp; Physics — type the answer</h2><span class="count" data-count="t2"></span></div>
+    <div class="panel-bd">
+      <div class="hint"><b>Review:</b> <code>Rigidbody2D</code> adds physics (Gravity Scale controls how strongly gravity pulls). <b>Colliders</b> define collision boundaries — without a Rigidbody nearby, overlapping colliders trigger nothing. <b>Sprite Renderer</b> draws 2D images (Flip X mirrors them). A <b>Prefab</b> is a reusable GameObject blueprint.</div>
+      <div class="tzone" data-topic="t2"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. SCRIPTING — typed ================= -->
+<section id="t3">
+  <div class="panel">
+    <div class="panel-hd"><span class="tab">Recall</span><h2>C# Scripting Fundamentals — type the answer</h2><span class="count" data-count="t3"></span></div>
+    <div class="panel-bd">
+      <div class="hint"><b>Review:</b> <code>Update()</code> runs every frame; <code>Start()</code> once before the first frame; <code>FixedUpdate()</code> on the physics timestep. Multiplying by <code>Time.deltaTime</code> makes movement frame-rate independent. <code>Input.GetKeyDown</code> fires once on the press; <code>Input.GetKey</code> fires every frame the key is held.</div>
+      <div class="tzone" data-topic="t3"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 4. CODE FILL-INS ================= -->
+<section id="t4">
+  <div class="panel">
+    <div class="panel-hd"><span class="tab">Code</span><h2>Complete the Script — fill in the blank</h2><span class="count" data-count="t4"></span></div>
+    <div class="panel-bd">
+      <div class="hint"><b>Review:</b> These snippets come straight from the Flappy Bird build: spawners, movement, and input. Type the missing keyword exactly as you would in Visual Studio — capitalization counts in C#, so the checker warns you if only your casing is off.</div>
+      <div id="codezone"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 5. MATCHING ================= -->
+<section id="t5">
+  <div class="panel">
+    <div class="panel-hd"><span class="tab">Match</span><h2>Match the Pairs</h2><span class="count" data-count="t5"></span></div>
+    <div class="panel-bd">
+      <div class="hint"><b>How it works:</b> Click an item on the left, then its match on the right. Correct pairs lock in green; a red flash means try again (and costs the pair its point).</div>
+      <div id="matchzone"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 6. FLIP CARDS ================= -->
+<section id="t6">
+  <div class="panel">
+    <div class="panel-hd"><span class="tab">Self-check</span><h2>"What Happens If…" Flip Cards</h2><span class="count" data-count="t6"></span></div>
+    <div class="panel-bd">
+      <div class="hint"><b>How it works:</b> Answer out loud <em>before</em> revealing. Then be honest — mark it <b>Got it</b> or <b>Review again</b>. Cards marked "Review again" stay red so you know what to revisit.</div>
+      <div class="cards" id="cardzone"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CHECKLIST ================= -->
+<section>
+  <div class="panel check">
+    <div class="panel-hd"><span class="tab">✓</span><h2>Before Exam Day — Can You…</h2></div>
+    <div class="panel-bd">
+      <ul>
+        <li>Name what each panel shows: Hierarchy, Inspector, Project, Scene, Game</li>
+        <li>Import an asset and create an empty GameObject from the Hierarchy</li>
+        <li>Explain Rigidbody2D, Gravity Scale, and why colliders need a Rigidbody to react</li>
+        <li>Describe what Sprite Renderer does and how Flip X works</li>
+        <li>State the difference between Start(), Update(), and FixedUpdate()</li>
+        <li>Explain why movement is multiplied by Time.deltaTime</li>
+        <li>Tell GetKeyDown apart from GetKey without hesitating</li>
+        <li>Write a timer-based spawner using Instantiate() and a prefab</li>
+        <li>Randomize spawn height with Random.Range and an offset</li>
+        <li>Predict what happens to Inspector changes made during Play Mode</li>
+        <li>Read a velocity script and say which axis it moves and when</li>
+        <li>Explain what Vector2.up, Vector3.left, and transform.position mean</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>MAC280 · MIDTERM PRACTICE · MEC DEPARTMENT · LAGUARDIA COMMUNITY COLLEGE</footer>
+</div>
+
+<script>
+/* ============================================================
+   STATE + HUD
+   ============================================================ */
+const state = {answered:0, correct:0, total:0};
+function updateHud(){
+  document.getElementById("hudScore").textContent = state.correct + " / " + state.total;
+  document.getElementById("hudDone").textContent = state.total ? Math.round(100*state.answered/state.total) + "%" : "0%";
+  document.getElementById("hudBar").style.width = state.total ? (100*state.correct/state.total) + "%" : "0%";
+}
+document.getElementById("resetBtn").addEventListener("click",()=>location.reload());
+
+const norm = s => s.toLowerCase().replace(/[\s().;'"`]/g,"");
+
+/* ============================================================
+   TYPED-ANSWER BANK
+   q: prompt (HTML) · a: accepted answers · show: canonical answer · x: explanation
+   ============================================================ */
+const TYPED = {
+t1:[
+ {q:"Which panel lists <em>every GameObject currently in the scene</em>, including parent–child structure?",
+  a:["hierarchy","hierarchypanel","thehierarchy","hierarchywindow"],show:"Hierarchy Panel",
+  x:"The Hierarchy shows all GameObjects in the open scene. Right-clicking here → <code>Create Empty</code> is how you make an empty GameObject."},
+ {q:"Which panel displays the <em>properties and components of whatever you have selected</em>?",
+  a:["inspector","inspectorpanel","theinspector","inspectorwindow"],show:"Inspector Panel",
+  x:"The Inspector shows the selected GameObject's components — and its <code>Add Component</code> button is how you attach new ones."},
+ {q:"Which panel lets you <em>browse and search all the assets</em> in your project (sprites, scripts, prefabs)?",
+  a:["project","projectpanel","projectwindow","theproject"],show:"Project Panel",
+  x:"The Project panel is your asset library. New assets arrive via <code>Assets → Import New Asset</code> or by dragging files in."},
+ {q:"Which panel gives you the <em>visual, editable 3D/2D view</em> where you position objects with the Transform tool?",
+  a:["scene","scenepanel","scenewindow","sceneview","thescene"],show:"Scene Panel",
+  x:"The Scene view is the visual representation of the scene — where you move, rotate, and scale with the Transform tool. The <em>Game</em> panel, by contrast, shows the player's view."},
+ {q:"You want to reuse a script on a GameObject. Name <em>one</em> way to attach it (there are two on the exam).",
+  a:["drag","dragthescript","dragontogameobject","dragit","addcomponent","addcomponentbutton","dragthescriptontothegameobject","draganddrop","draganddropit"],show:"Drag the script onto the GameObject (or Inspector → Add Component)",
+  x:"Two valid answers: drag the script from the Project panel onto the GameObject, or select the object and use <code>Add Component</code> in the Inspector."}
+],
+t2:[
+ {q:"Which component adds <em>physics behavior</em> (gravity, velocity, forces) to a 2D object?",
+  a:["rigidbody2d","rigidbody2","rigidbody"],show:"Rigidbody2D",
+  x:"<code>Rigidbody2D</code> gives a 2D object mass, gravity, and velocity. Its <b>Gravity Scale</b> field controls how strongly gravity affects it — set it to 0 and the object ignores gravity."},
+ {q:"Which <em>family of components</em> defines the collision boundaries of an object (box, circle…)?",
+  a:["collider","colliders","collider2d","boxcollider2d","circlecollider2d","boxcollider","circlecollider"],show:"Colliders (e.g., Box Collider 2D, Circle Collider 2D)",
+  x:"Colliders define the collision shape. You resize one in the <b>Inspector</b> by editing its Size field — not with the Transform tool."},
+ {q:"Which component <em>draws a 2D image</em> in the scene, and includes the Flip X checkbox?",
+  a:["spriterenderer","sprite","spriterender"],show:"Sprite Renderer",
+  x:"The Sprite Renderer renders 2D images. Ticking <b>Flip X</b> mirrors the sprite horizontally — the standard way to face your bird or fish the other way."},
+ {q:"What do we call the <em>reusable GameObject blueprint</em> saved as an asset, so every copy stays consistent?",
+  a:["prefab","prefabs","aprefab"],show:"Prefab",
+  x:"A prefab is a saved template of a GameObject. In large projects, prefabs ensure consistency and scalability — edit the prefab once, every instance follows."},
+ {q:"Which Rigidbody2D field would you set to make one object fall <em>twice as fast</em> as normal gravity?",
+  a:["gravityscale","gravity","gravityscale2"],show:"Gravity Scale",
+  x:"Gravity Scale multiplies gravity's effect on that body: 2 = twice as strong, 0 = weightless."},
+ {q:"What is the property <code>transform.________</code> that stores where a GameObject sits in the scene?",
+  a:["position","transformposition"],show:"position",
+  x:"<code>transform.position</code> is the object's location. (Rotation and scale live on the same Transform.)"}
+],
+t3:[
+ {q:"What is the default scripting language used in Unity?",
+  a:["c#","csharp","c sharp"],show:"C#",
+  x:"Unity scripts are written in C# — not JavaScript, Python, or C++."},
+ {q:"Which built-in method runs <em>once every frame</em> — where movement and input checks usually live?",
+  a:["update","voidupdate","update()"],show:"Update()",
+  x:"<code>Update()</code> executes every frame. <code>Start()</code> runs once before the first frame; <code>FixedUpdate()</code> runs on the fixed physics timestep."},
+ {q:"Which method do you call to <em>create a copy of a prefab at runtime</em>?",
+  a:["instantiate","instantiate()"],show:"Instantiate()",
+  x:"<code>Instantiate(prefab, position, rotation)</code> spawns objects dynamically. Combined with a timer in <code>Update()</code>, it gives you endless spawning."},
+ {q:"Multiplying movement by which value makes it <em>frame-rate independent</em>?",
+  a:["time.deltatime","deltatime","timedeltatime"],show:"Time.deltaTime",
+  x:"<code>Time.deltaTime</code> is the seconds since last frame. Multiplying by it normalizes movement across fast and slow machines."},
+ {q:"Which Input method returns true <em>only on the single frame the key is first pressed</em>?",
+  a:["getkeydown","input.getkeydown","inputgetkeydown"],show:"Input.GetKeyDown",
+  x:"<code>GetKeyDown</code> fires once per press — ideal for a flap or jump. <code>GetKey</code> stays true every frame the key is held — ideal for continuous movement."},
+ {q:"Which method gives you a <em>random float between two values</em> — e.g., a random spawn height?",
+  a:["random.range","randomrange","range"],show:"Random.Range()",
+  x:"<code>Random.Range(-heightOffset, heightOffset)</code> returns a random value in that range — the classic way to randomize a pipe's Y position."},
+ {q:"<code>Vector2.up</code> is shorthand for which (x, y) pair?",
+  a:["0,1","(0,1)","01","x=0y=1","0and1"],show:"(0, 1)",
+  x:"<code>Vector2.up</code> = (0, 1): straight up. Similarly <code>Vector3.left</code> = (−1, 0, 0), so <code>Vector3.left * moveSpeed</code> moves an object left."}
+]
+};
+
+/* render typed questions */
+document.querySelectorAll(".tzone").forEach(zone=>{
+  const topic = zone.dataset.topic;
+  const qs = TYPED[topic];
+  state.total += qs.length;
+  const c = document.querySelector(`[data-count="${topic}"]`);
+  if(c) c.textContent = qs.length + " ITEMS";
+  qs.forEach((q,i)=>{
+    const el = document.createElement("div");
+    el.className = "ti";
+    el.innerHTML =
+      `<div class="num">${topic.slice(1)}.${i+1}</div>
+       <div class="stem">${q.q}</div>
+       <div class="ti-row">
+         <input type="text" autocomplete="off" spellcheck="false" placeholder="type your answer…" aria-label="Answer">
+         <button class="btn" type="button">CHECK</button>
+       </div>
+       <div class="fb"></div>`;
+    const input = el.querySelector("input");
+    const btn = el.querySelector("button");
+    const fb = el.querySelector(".fb");
+    let done = false;
+    const grade = ()=>{
+      if(done || !input.value.trim()) return;
+      done = true;
+      const ok = q.a.some(v => norm(input.value) === norm(v));
+      input.classList.add(ok ? "ok" : "no");
+      input.disabled = true; btn.disabled = true;
+      fb.className = "fb show " + (ok ? "ok" : "no");
+      fb.innerHTML = `<span class="vlabel">${ok ? "✓ CORRECT" : "✗ NOT QUITE — answer: " + q.show}</span>${q.x}`;
+      state.answered++; if(ok) state.correct++;
+      updateHud();
+    };
+    btn.addEventListener("click",grade);
+    input.addEventListener("keydown",e=>{ if(e.key==="Enter") grade(); });
+    zone.appendChild(el);
+  });
+});
+
+/* ============================================================
+   CODE FILL-INS
+   html: code with %%BLANK%% · a: accepted (case-sensitive first entry = canonical) · x: explanation
+   ============================================================ */
+const CODE = [
+ {title:"Spawner — create a pipe every spawnRate seconds",
+  html:
+`<span class="kw">public</span> <span class="ty">GameObject</span> pipePrefab;
+<span class="kw">public</span> <span class="kw">float</span> spawnRate = <span class="st">2f</span>;
+<span class="kw">private</span> <span class="kw">float</span> timer = <span class="st">0f</span>;
+
+<span class="kw">void</span> Update()
+{
+    timer += Time.deltaTime;
+    <span class="kw">if</span> (timer >= spawnRate)
+    {
+        %%BLANK%%(pipePrefab, transform.position, Quaternion.identity);
+        timer = <span class="st">0f</span>;
+    }
+}`,
+  a:["Instantiate"], width:14,
+  x:"<code>Instantiate()</code> creates a new copy of the prefab at regular intervals — this is the exam's endless-spawning pattern: a prefab + Instantiate() inside Update()."},
+
+ {title:"Movement — frame-rate independent scrolling",
+  html:
+`<span class="kw">public</span> <span class="kw">float</span> moveSpeed = <span class="st">5f</span>;
+
+<span class="kw">void</span> Update()
+{
+    <span class="cm">// move left at the same speed on every machine</span>
+    transform.position += Vector3.left * moveSpeed * Time.%%BLANK%%;
+}`,
+  a:["deltaTime"], width:12,
+  x:"<code>Time.deltaTime</code> normalizes movement over different frame rates. <code>Vector3.left * moveSpeed</code> is what moves the object."},
+
+ {title:"Flap — react once per key press",
+  html:
+`<span class="kw">public</span> <span class="ty">Rigidbody2D</span> rb;
+<span class="kw">public</span> <span class="kw">float</span> flapForce = <span class="st">8f</span>;
+
+<span class="kw">void</span> Update()
+{
+    <span class="kw">if</span> (Input.%%BLANK%%(KeyCode.Space))
+    {
+        rb.velocity = Vector2.up * flapForce;
+    }
+}`,
+  a:["GetKeyDown"], width:13,
+  x:"<code>GetKeyDown</code> is true only on the frame the key is first pressed — one flap per press. <code>GetKey</code> would apply force every frame the key is held."},
+
+ {title:"Random height — vary the pipe's Y position",
+  html:
+`<span class="kw">public</span> <span class="ty">GameObject</span> pipePrefab;
+<span class="kw">public</span> <span class="kw">float</span> heightOffset = <span class="st">5f</span>;
+
+<span class="kw">void</span> SpawnPipe()
+{
+    <span class="kw">float</span> randomY = Random.%%BLANK%%(-heightOffset, heightOffset);
+    <span class="ty">Vector3</span> pos = <span class="kw">new</span> <span class="ty">Vector3</span>(transform.position.x, randomY, <span class="st">0</span>);
+    Instantiate(pipePrefab, pos, Quaternion.identity);
+}`,
+  a:["Range"], width:8,
+  x:"<code>Random.Range(min, max)</code> returns a random value in the range — here it spawns the pipe at a random <b>Y</b> position, while X stays fixed."},
+
+ {title:"Horizontal movement — hold the arrow keys",
+  html:
+`<span class="kw">public</span> <span class="ty">Rigidbody2D</span> rb;
+<span class="kw">public</span> <span class="kw">float</span> moveSpeed = <span class="st">10f</span>;
+
+<span class="kw">void</span> Update()
+{
+    <span class="kw">if</span> (Input.GetKey(KeyCode.RightArrow))
+    {
+        rb.velocity = <span class="kw">new</span> %%BLANK%%(moveSpeed, rb.velocity.y);
+    }
+}`,
+  a:["Vector2"], width:10,
+  x:"A Rigidbody2D velocity is a <code>Vector2</code>. Note the pattern: X is replaced with <code>moveSpeed</code>, Y keeps its current value (<code>rb.velocity.y</code>) so gravity still works — this moves the object horizontally only."},
+
+ {title:"Lifecycle — which method runs every frame?",
+  html:
+`<span class="kw">void</span> Start()
+{
+    <span class="cm">// runs once, before the first frame</span>
+}
+
+<span class="kw">void</span> %%BLANK%%()
+{
+    <span class="cm">// runs once per frame — input & movement live here</span>
+}`,
+  a:["Update"], width:9,
+  x:"<code>Update()</code> executes every frame. Physics code belongs in <code>FixedUpdate()</code>, one-time setup in <code>Start()</code> or <code>Awake()</code>."}
+];
+
+const codezone = document.getElementById("codezone");
+document.querySelector('[data-count="t4"]').textContent = CODE.length + " SNIPPETS";
+state.total += CODE.length;
+
+CODE.forEach((c,i)=>{
+  const el = document.createElement("div");
+  el.className = "ti";
+  const codeHtml = c.html.replace("%%BLANK%%", `<input type="text" autocomplete="off" spellcheck="false" style="width:${c.width}ch" aria-label="Missing code">`);
+  el.innerHTML =
+    `<div class="num">SNIPPET ${i+1} — ${c.title}</div>
+     <div class="code">${codeHtml}</div>
+     <div class="ti-row"><button class="btn" type="button">CHECK</button></div>
+     <div class="fb"></div>`;
+  const input = el.querySelector(".code input");
+  const btn = el.querySelector(".btn");
+  const fb = el.querySelector(".fb");
+  let done = false;
+  const grade = ()=>{
+    if(done || !input.value.trim()) return;
+    done = true;
+    const exact = c.a.some(v => input.value.trim() === v);
+    const caseOnly = !exact && c.a.some(v => input.value.trim().toLowerCase() === v.toLowerCase());
+    const ok = exact;
+    input.classList.add(ok ? "ok" : "no");
+    input.disabled = true; btn.disabled = true;
+    fb.className = "fb show " + (ok ? "ok" : "no");
+    let label = ok ? "✓ CORRECT" : (caseOnly
+      ? "✗ SO CLOSE — right word, wrong casing. C# needs: <code>" + c.a[0] + "</code>"
+      : "✗ NOT QUITE — answer: <code>" + c.a[0] + "</code>");
+    fb.innerHTML = `<span class="vlabel">${label}</span>${c.x}`;
+    state.answered++; if(ok) state.correct++;
+    updateHud();
+  };
+  btn.addEventListener("click",grade);
+  input.addEventListener("keydown",e=>{ if(e.key==="Enter") grade(); });
+  codezone.appendChild(el);
+});
+
+/* ============================================================
+   MATCHING BOARDS
+   ============================================================ */
+const MATCH = [
+ {title:"Panels ↔ what they show",
+  pairs:[
+   ["Hierarchy Panel","All GameObjects in the scene"],
+   ["Inspector Panel","Properties of the selected object"],
+   ["Project Panel","Browse & search assets"],
+   ["Scene Panel","Visual view for editing the scene"],
+   ["Game Panel","What the player sees in Play Mode"]
+  ]},
+ {title:"Lifecycle methods ↔ when they run",
+  pairs:[
+   ["<code>Awake()</code>","First, when the object loads"],
+   ["<code>Start()</code>","Once, before the first frame"],
+   ["<code>Update()</code>","Every frame"],
+   ["<code>FixedUpdate()</code>","On the fixed physics timestep"]
+  ]},
+ {title:"Input & physics ↔ behavior",
+  pairs:[
+   ["<code>Input.GetKeyDown</code>","True once, on the initial press"],
+   ["<code>Input.GetKey</code>","True every frame while held"],
+   ["Gravity Scale = 0","Object ignores gravity"],
+   ["Colliders overlap, no Rigidbody","No collision detection occurs"],
+   ["Inspector edit during Play Mode","Resets after exiting Play Mode"]
+  ]}
+];
+
+const matchzone = document.getElementById("matchzone");
+let matchTotal = 0;
+MATCH.forEach(b => matchTotal += b.pairs.length);
+document.querySelector('[data-count="t5"]').textContent = matchTotal + " PAIRS";
+state.total += matchTotal;
+
+MATCH.forEach((board,bi)=>{
+  const holder = document.createElement("div");
+  holder.innerHTML = `<div class="mnote">BOARD ${bi+1} — ${board.title.toUpperCase()}</div>`;
+  const grid = document.createElement("div");
+  grid.className = "match";
+  const left = document.createElement("div"); left.className = "mcol";
+  const right = document.createElement("div"); right.className = "mcol";
+  grid.appendChild(left); grid.appendChild(right);
+  holder.appendChild(grid);
+  const doneMsg = document.createElement("div");
+  doneMsg.className = "fb ok mdone-msg";
+  doneMsg.innerHTML = `<span class="vlabel">✓ BOARD COMPLETE</span>All pairs matched.`;
+  holder.appendChild(doneMsg);
+  matchzone.appendChild(holder);
+  if(bi < MATCH.length-1){ holder.style.marginBottom = "26px"; }
+
+  let selLeft = null;
+  let remaining = board.pairs.length;
+  const missed = new Set();
+
+  const shuffled = board.pairs.map((p,idx)=>({txt:p[1], idx})).sort(()=>Math.random()-.5);
+
+  board.pairs.forEach((p,idx)=>{
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "mitem"; btn.innerHTML = p[0]; btn.dataset.idx = idx;
+    btn.addEventListener("click",()=>{
+      if(btn.classList.contains("done")) return;
+      left.querySelectorAll(".mitem").forEach(x=>x.classList.remove("sel"));
+      btn.classList.add("sel");
+      selLeft = btn;
+    });
+    left.appendChild(btn);
+  });
+
+  shuffled.forEach(o=>{
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "mitem"; btn.innerHTML = o.txt; btn.dataset.idx = o.idx;
+    btn.addEventListener("click",()=>{
+      if(btn.classList.contains("done") || !selLeft) return;
+      if(btn.dataset.idx === selLeft.dataset.idx){
+        btn.classList.add("done"); selLeft.classList.add("done");
+        selLeft.classList.remove("sel");
+        state.answered++;
+        if(!missed.has(btn.dataset.idx)) state.correct++;
+        updateHud();
+        selLeft = null;
+        remaining--;
+        if(remaining === 0) doneMsg.classList.add("show");
+      }else{
+        missed.add(selLeft.dataset.idx);
+        btn.classList.add("flash");
+        setTimeout(()=>btn.classList.remove("flash"), 450);
+      }
+    });
+    right.appendChild(btn);
+  });
+});
+
+/* ============================================================
+   FLIP CARDS (self-graded)
+   ============================================================ */
+const CARDS = [
+ {q:"You tweak a public variable in the Inspector <em>during Play Mode</em>. What happens when you stop?",
+  a:"<b>It resets.</b> Play Mode changes are temporary — re-apply them after exiting if you want to keep them."},
+ {q:"Two objects with colliders overlap, but <em>neither has a Rigidbody</em>. What happens?",
+  a:"<b>Nothing.</b> No collision detection occurs — at least one object needs a Rigidbody for physics events to fire."},
+ {q:"You set a Rigidbody2D's <em>Gravity Scale to 0</em>. What happens to the object?",
+  a:"<b>It ignores gravity.</b> It floats in place unless a script or force moves it."},
+ {q:"Why do large Unity projects rely on <em>prefabs</em>?",
+  a:"<b>Consistency and scalability.</b> One blueprint drives every instance — change the prefab, all copies update."},
+ {q:"A script adds <code>timer += Time.deltaTime</code> and calls <code>Instantiate()</code> when the timer passes <code>spawnRate</code>. What is it doing?",
+  a:"<b>Spawning at regular intervals.</b> It creates a new prefab instance every <code>spawnRate</code> seconds — the endless-pipes pattern."},
+ {q:"In one sentence: <code>GetKeyDown</code> vs <code>GetKey</code>?",
+  a:"<code>GetKeyDown</code> is true <b>once</b>, on the frame the key is first pressed; <code>GetKey</code> is true <b>every frame</b> the key is held."},
+ {q:"What does a <em>parent–child relationship</em> mean in the Hierarchy?",
+  a:"A <b>hierarchical structure of GameObjects</b>: children are nested under a parent and move, rotate, and scale with it."},
+ {q:"A script sets <code>rb.velocity = new Vector2(moveSpeed, rb.velocity.y)</code> when Right Arrow is held. Which axis moves — and why does Y stay untouched?",
+  a:"It moves <b>horizontally</b>. Keeping <code>rb.velocity.y</code> preserves the current vertical speed, so gravity and jumps still behave normally."},
+ {q:"How would you resize a Box Collider 2D that's too small for your sprite?",
+  a:"Select the object and <b>edit the collider's Size in the Inspector</b> — not with the Transform scale tool."},
+ {q:"How do you create an <em>empty GameObject</em>?",
+  a:"<b>Right-click in the Hierarchy → Create Empty.</b> Handy as a spawn point or folder-like parent."}
+];
+
+const cardzone = document.getElementById("cardzone");
+document.querySelector('[data-count="t6"]').textContent = CARDS.length + " CARDS";
+
+CARDS.forEach(c=>{
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML =
+    `<div class="q">${c.q}</div>
+     <div class="a">${c.a}</div>
+     <div class="card-btns">
+       <button class="btn tiny reveal-btn" type="button">REVEAL</button>
+       <span class="self">
+         <button class="btn tiny" type="button" data-g="got">GOT IT</button>
+         <button class="btn tiny red" type="button" data-g="again">REVIEW AGAIN</button>
+       </span>
+     </div>`;
+  el.querySelector(".reveal-btn").addEventListener("click",()=>el.classList.add("revealed"));
+  el.querySelectorAll("[data-g]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      el.classList.remove("got","again");
+      el.classList.add(b.dataset.g === "got" ? "got" : "again");
+    });
+  });
+  cardzone.appendChild(el);
+});
+
+updateHud();
+</script>
+</body>
+</html>
