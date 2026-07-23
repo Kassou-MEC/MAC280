@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAC-280 · Final Exam Review</title>
+<style>
+  :root{
+    --bg:#0a0f0d; --panel:#101915; --panel2:#0d1512; --line:#1e3328;
+    --green:#46e08c; --green-dim:#2a8f5c; --amber:#ffb648; --red:#ff5964;
+    --ink:#d9e6de; --dim:#7c948a; --mono:ui-monospace,'SF Mono','Cascadia Code','JetBrains Mono',Consolas,monospace;
+    --sans:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100%}
+  body{background-image:
+    linear-gradient(rgba(70,224,140,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(70,224,140,.03) 1px, transparent 1px);
+    background-size:28px 28px;}
+  .wrap{max-width:880px;margin:0 auto;padding:22px 16px 60px}
+  /* header */
+  header{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:14px 18px;margin-bottom:18px;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .brand .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--green);text-transform:uppercase}
+  .brand h1{font-size:20px;font-weight:700;letter-spacing:.02em;margin-top:2px}
+  .brand h1 span{color:var(--amber)}
+  .hud{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:right;line-height:1.6}
+  .hud b{color:var(--green);font-weight:600}
+  .hud .timer{color:var(--amber)}
+  /* progress signal */
+  .signal{height:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);overflow:hidden;margin-bottom:18px}
+  .signal i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green-dim),var(--green));transition:width .3s}
+  /* panels */
+  .panel{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:22px}
+  .hidden{display:none!important}
+  /* start screen */
+  .intro p{color:var(--dim);line-height:1.65;margin-bottom:16px;font-size:15px}
+  h2.sec{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);margin:18px 0 10px}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.modes{grid-template-columns:1fr}}
+  .mode{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:16px;cursor:pointer;text-align:left;color:var(--ink);transition:border-color .15s, transform .1s}
+  .mode:hover,.mode:focus-visible{border-color:var(--green);outline:none;transform:translateY(-1px)}
+  .mode h3{font-size:16px;margin-bottom:6px}
+  .mode h3 .tag{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--amber);border:1px solid var(--amber);border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:2px}
+  .mode p{font-size:13px;color:var(--dim);line-height:1.5}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-family:var(--mono);font-size:12px;border:1px solid var(--line);background:var(--panel2);color:var(--dim);
+    border-radius:99px;padding:6px 12px;cursor:pointer;transition:.15s}
+  .chip.on{border-color:var(--green);color:var(--green);background:rgba(70,224,140,.08)}
+  .chip:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .startnote{font-family:var(--mono);font-size:12px;color:var(--dim);margin-top:14px}
+  /* question card */
+  .qmeta{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:12px;gap:10px;flex-wrap:wrap}
+  .qmeta .topic{color:var(--amber)}
+  .qtext{font-size:18px;line-height:1.55;margin-bottom:14px}
+  .formula{font-family:var(--mono);font-size:13px;color:var(--amber);border:1px dashed rgba(255,182,72,.5);
+    background:rgba(255,182,72,.06);border-radius:8px;padding:9px 12px;margin-bottom:16px;line-height:1.6}
+  .formula .flabel{font-size:10px;letter-spacing:.16em;color:var(--dim);display:block;margin-bottom:2px}
+  .pts{color:var(--dim)}
+  .opts{display:grid;gap:10px}
+  .opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);background:var(--panel2);
+    border-radius:10px;padding:12px 14px;cursor:pointer;color:var(--ink);text-align:left;font-size:15px;line-height:1.5;transition:.15s;width:100%}
+  .opt:hover:not(:disabled),.opt:focus-visible{border-color:var(--green);outline:none}
+  .opt .key{font-family:var(--mono);font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:5px;
+    min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+  .opt.sel{border-color:var(--amber)}
+  .opt.sel .key{border-color:var(--amber);color:var(--amber)}
+  .opt.correct{border-color:var(--green);background:rgba(70,224,140,.09)}
+  .opt.correct .key{border-color:var(--green);color:var(--green)}
+  .opt.wrong{border-color:var(--red);background:rgba(255,89,100,.08)}
+  .opt.wrong .key{border-color:var(--red);color:var(--red)}
+  .opt:disabled{cursor:default}
+  .feedback{margin-top:16px;border-left:3px solid var(--green);background:var(--panel2);border-radius:0 8px 8px 0;padding:12px 14px;font-size:14px;line-height:1.6;color:var(--ink)}
+  .feedback.bad{border-left-color:var(--red)}
+  .feedback b{font-family:var(--mono);letter-spacing:.08em;font-size:12px;text-transform:uppercase}
+  .feedback.good b{color:var(--green)} .feedback.bad b{color:var(--red)}
+  .nav{display:flex;justify-content:space-between;align-items:center;margin-top:20px;gap:10px;flex-wrap:wrap}
+  .btn{font-family:var(--mono);font-size:13px;letter-spacing:.06em;border:1px solid var(--green);color:var(--green);
+    background:transparent;border-radius:8px;padding:10px 18px;cursor:pointer;transition:.15s}
+  .btn:hover:not(:disabled),.btn:focus-visible{background:rgba(70,224,140,.1);outline:none}
+  .btn:disabled{opacity:.35;cursor:default}
+  .btn.ghost{border-color:var(--line);color:var(--dim)}
+  .btn.warn{border-color:var(--amber);color:var(--amber)}
+  .kbd{font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .kbd code{border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--panel2)}
+  /* results */
+  .score-line{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .score-big{font-family:var(--mono);font-size:52px;color:var(--green)}
+  .score-big.mid{color:var(--amber)} .score-big.low{color:var(--red)}
+  .verdict{color:var(--dim);font-size:15px;margin-bottom:18px;line-height:1.6}
+  .tbl{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:20px}
+  .tbl th{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .tbl td{padding:8px 10px;border-bottom:1px solid var(--line)}
+  .tbl td.num{font-family:var(--mono)}
+  .bar{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;min-width:100px}
+  .bar i{display:block;height:100%;background:var(--green)}
+  .bar i.mid{background:var(--amber)} .bar i.low{background:var(--red)}
+  .miss{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:14px;margin-bottom:12px}
+  .miss .mq{font-size:15px;margin-bottom:8px}
+  .miss .mline{font-size:13px;line-height:1.6}
+  .miss .you{color:var(--red)} .miss .right{color:var(--green)}
+  .miss .why{color:var(--dim);margin-top:6px;font-size:13px;line-height:1.6}
+  footer{margin-top:22px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.8}
+  footer a{color:var(--green-dim);text-decoration:none}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="eyebrow">MAC-280 · Game Programming with Unity</div>
+      <h1>Final Exam Review <span>· Spring 2 2026</span></h1>
+    </div>
+    <div class="hud" id="hud">STATUS: <b>STANDBY</b></div>
+  </header>
+  <div class="signal" aria-hidden="true"><i id="sig"></i></div>
+
+  <!-- START -->
+  <section class="panel intro" id="scrStart">
+    <p>Forty practice questions, 2.5 points each, covering everything on the <b style="color:var(--amber)">Spring 2 2026 final</b>: GameObjects &amp; components, 2D physics &amp; colliders, C# scripting (Start/Update, variables, input, vectors), the game-design patterns behind Flappy Bird and the endless runner, and code analysis. <b>These are not the exam questions</b> — every question here tests the same concept with different wording, scenarios, or numbers, so mastering this review means you can answer whatever the exam asks.</p>
+    <h2 class="sec">01 · Choose a mode</h2>
+    <div class="modes">
+      <button class="mode" id="btnPractice">
+        <h3>Practice Mode</h3>
+        <p>Instant feedback after every answer, with a full explanation. Filter by topic below. Miss a question and it goes back into the queue until you get it right.</p>
+      </button>
+      <button class="mode" id="btnExam">
+        <h3>Exam Simulation <span class="tag">TIMED</span></h3>
+        <p>All 40 questions, shuffled, 60-minute countdown, no feedback until the end. Finish with your score out of 100 points, a per-topic breakdown, and a review of everything you missed.</p>
+      </button>
+    </div>
+    <h2 class="sec">02 · Topics (practice mode)</h2>
+    <div class="chips" id="chips"></div>
+    <p class="startnote">TIP → answer with keys <b>1–4</b> or <b>A–D</b> · advance with <b>Enter</b> / <b>→</b></p>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="panel hidden" id="scrQuiz">
+    <div class="qmeta">
+      <span id="qCount">Q 01 / 40</span>
+      <span class="pts" id="qPts"></span>
+      <span class="topic" id="qTopic"></span>
+    </div>
+    <div class="qtext" id="qText"></div>
+    <div class="formula hidden" id="qFormula"></div>
+    <div class="opts" id="qOpts"></div>
+    <div class="feedback hidden" id="qFeed"></div>
+    <div class="nav">
+      <button class="btn ghost" id="btnQuit">✕ QUIT</button>
+      <span class="kbd">keys <code>1</code>–<code>4</code> answer · <code>Enter</code> next</span>
+      <button class="btn" id="btnNext" disabled>NEXT →</button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="panel hidden" id="scrResults">
+    <h2 class="sec">Session report</h2>
+    <div class="score-line"><span class="score-big" id="rScore">0%</span><span class="hud" id="rRaw"></span></div>
+    <p class="verdict" id="rVerdict"></p>
+    <h2 class="sec">Per-topic signal</h2>
+    <table class="tbl"><thead><tr><th>Topic</th><th>Correct</th><th style="width:40%">Strength</th></tr></thead><tbody id="rTopics"></tbody></table>
+    <div id="rMissWrap">
+      <h2 class="sec">Missed questions — study these</h2>
+      <div id="rMiss"></div>
+    </div>
+    <div class="nav">
+      <button class="btn warn" id="btnRetryMiss">RETRY MISSED ONLY</button>
+      <button class="btn" id="btnRestart">↺ BACK TO START</button>
+    </div>
+  </section>
+
+  <footer>
+    MAC-280 · Game Programming with Unity · Prof. Khalid Kassou · LaGuardia CC — MEC<br>
+    Companion to the interactive lecture decks · progress is per-session and never leaves this page
+  </footer>
+</div>
+
+<script>
+const BANK = [
+{"n":1,"pts":2.5,"topic":"GameObjects & Components","q":"Which statement best describes a GameObject in Unity?","opts":["A container that gains appearance and behavior through the components you attach to it","Anything visible on screen","A C# script file stored in the Assets folder","A built-in animation clip"],"ans":0,"exp":"A GameObject by itself is just a container with a Transform. Everything it looks like or does comes from components \u2014 SpriteRenderer to be seen, Rigidbody2D to obey physics, scripts to behave."},
+{"n":2,"pts":2.5,"topic":"GameObjects & Components","q":"You create a new GameObject in a 2D scene and press Play, but nothing appears on screen. Which component is it most likely missing?","opts":["Rigidbody2D","Box Collider 2D","SpriteRenderer","Transform"],"ans":2,"exp":"Without a SpriteRenderer there is nothing to draw. Transform is always there, and colliders/Rigidbody affect physics, not visibility."},
+{"n":3,"pts":2.5,"topic":"GameObjects & Components","q":"Which of these actually creates an empty GameObject in the scene?","opts":["File \u2192 New Scene","Assets \u2192 Import New Asset","Right-clicking in the Hierarchy and choosing Create Empty","Dragging a script into the Project window"],"ans":2,"exp":"Create Empty lives in the Hierarchy right-click menu and in the GameObject menu. File \u2192 New makes scenes/projects; Assets \u2192 Import brings in files; neither creates scene objects."},
+{"n":4,"pts":2.5,"topic":"GameObjects & Components","q":"You imported a character image into your Assets. To display it on an existing GameObject, you drag the image into:","opts":["The Console window","The Sprite field of that object's SpriteRenderer component","The Game view while playing","The Scripts folder"],"ans":1,"exp":"The SpriteRenderer's Sprite slot tells the renderer WHICH image to draw. The Console only shows messages, and dragging into folders just organizes assets."},
+{"n":5,"pts":2.5,"topic":"GameObjects & Components","q":"To make a GameObject appear twice as large without changing its sprite file, you modify:","opts":["Position in the Transform","Scale in the Transform","Rotation in the Transform","The Order in Layer setting"],"ans":1,"exp":"Scale multiplies the object's size (2, 2, 2 doubles it). Position moves it, Rotation spins it, and Order in Layer only affects draw order."},
+{"n":6,"pts":2.5,"topic":"GameObjects & Components","q":"The Transform component stores which three properties of every GameObject?","opts":["Mass, drag, and gravity","Position, rotation, and scale","Color, sprite, and layer","Velocity, force, and torque"],"ans":1,"exp":"Every GameObject has exactly one Transform holding position, rotation, and scale. Mass/drag belong to Rigidbody2D; color and sprite to the renderer."},
+{"n":7,"pts":2.5,"topic":"GameObjects & Components","q":"Even in a 2D game, transform.position is a Vector3 rather than a Vector2 because:","opts":["Vector2 does not exist in Unity","Vector3 runs faster than Vector2","The Transform always stores three coordinates \u2014 X, Y, and Z \u2014 even when Z stays unused","2D games secretly render in 3D perspective"],"ans":2,"exp":"Unity's Transform is the same in 2D and 3D: it always has X, Y, Z. In 2D you usually leave Z alone, but the slot is still there (and matters for camera depth)."},
+{"n":8,"pts":2.5,"topic":"GameObjects & Components","q":"To flip a sprite so it appears upside down (mirrored vertically), you set:","opts":["X Scale to \u22121","Y Scale to \u22121","Position Y to \u22121","Order in Layer to \u22121"],"ans":1,"exp":"A negative scale mirrors along that axis: Y Scale = \u22121 flips top-to-bottom (upside down); X Scale = \u22121 would mirror left-to-right."},
+{"n":9,"pts":2.5,"topic":"GameObjects & Components","q":"You group a top pipe and a bottom pipe under one parent GameObject. The main benefit is:","opts":["The pipes become invisible until Play","Moving or spawning the parent moves both children together as one unit","The children no longer need colliders","Physics is added to the children automatically"],"ans":1,"exp":"Children follow their parent's Transform. One parent = one thing to move, spawn, or destroy \u2014 which is exactly why pipe pairs are parented."},
+{"n":10,"pts":2.5,"topic":"Physics & Colliders","q":"The moment you add a Rigidbody2D to a GameObject and press Play, the object:","opts":["Becomes visible","Becomes a physics object \u2014 gravity starts pulling it down","Gets a collision boundary","Writes a script into your Assets folder"],"ans":1,"exp":"Rigidbody2D hands the object over to the physics engine: gravity, velocity, and forces now apply. Visibility comes from SpriteRenderer; boundaries come from colliders."},
+{"n":11,"pts":2.5,"topic":"Physics & Colliders","q":"A Rigidbody2D with Gravity Scale set to 2 will fall:","opts":["Twice as strongly as the default setting of 1","Half as fast as the default","Upward, because positive values invert gravity","Not at all \u2014 2 disables gravity"],"ans":0,"formula":"Gravity Scale multiplies world gravity \u00b7 default = 1 \u00b7 0 = no gravity","exp":"Gravity Scale is a multiplier on the world's gravity. The default is 1 (normal), 2 doubles the pull, and 0 switches gravity off for that object."},
+{"n":12,"pts":2.5,"topic":"Physics & Colliders","q":"A GameObject has a SpriteRenderer and a collider but NO Rigidbody2D. When you press Play, it:","opts":["Falls slowly","Disappears","Stays exactly where it is \u2014 the physics engine ignores objects without a Rigidbody2D","Crashes the game"],"ans":2,"exp":"No Rigidbody2D = no physics simulation. The object still renders and other physics objects can bump into its collider, but gravity never moves it."},
+{"n":13,"pts":2.5,"topic":"Physics & Colliders","q":"For a round character like a ball or a bird, a Circle Collider 2D is preferred over a Box Collider 2D because:","opts":["Box Colliders don't exist in 2D","Circle Colliders add gravity automatically","The circle matches the character's actual shape, so collisions feel accurate","Circles are the only collider that works with triggers"],"ans":2,"exp":"You pick the collider that matches the silhouette. A box around a round bird would register hits at its empty corners; the circle hugs the real shape."},
+{"n":14,"pts":2.5,"topic":"Physics & Colliders","q":"For a straight rectangular obstacle \u2014 a pipe, a crate, a platform \u2014 the most appropriate collider is:","opts":["Circle Collider 2D","Box Collider 2D","No collider is needed for obstacles","Edge Collider 2D on every side"],"ans":1,"exp":"Same shape-matching rule in reverse: rectangular object \u2192 Box Collider 2D. Simple, exact fit, cheap to compute."},
+{"n":15,"pts":2.5,"topic":"Physics & Colliders","q":"The radius property on a Circle Collider 2D lets you:","opts":["Control the object's mass","Fine-tune how large the collision boundary is, independent of the sprite","Set the sprite's transparency","Change the strength of gravity"],"ans":1,"exp":"Radius sizes the invisible collision circle. Shrinking it slightly smaller than the sprite makes games feel fairer \u2014 near-misses stop counting as hits."},
+{"n":16,"pts":2.5,"topic":"Physics & Colliders","q":"An obstacle is moved entirely by script (changing transform.position every frame). Which component does it NOT need?","opts":["SpriteRenderer","A collider for hit detection","Rigidbody2D","Transform"],"ans":2,"exp":"Script-driven movement bypasses physics, so no Rigidbody2D is required. It still needs a renderer to be seen, a Transform to have a position, and a collider if hits should register."},
+{"n":17,"pts":2.5,"topic":"Physics & Colliders","q":"What is the key behavioral difference when a collider's Is Trigger box is checked?","opts":["The collider grows larger","Objects now bounce off it harder","It stops blocking objects physically and instead just detects when something overlaps it","It only works in 3D"],"ans":2,"exp":"Regular collider = solid wall (physical collision). Trigger = invisible tripwire: things pass through, but the overlap fires an event your script can catch \u2014 perfect for score zones."},
+{"n":18,"pts":2.5,"topic":"Physics & Colliders","q":"In a 2D game, the method Unity calls at the moment an object first overlaps a trigger is:","opts":["OnCollisionEnter2D","OnTriggerEnter2D","OnTriggerStay2D","Update"],"ans":1,"exp":"Trigger events use the Trigger family: Enter2D fires once on first overlap, Stay2D every frame during overlap, Exit2D on leaving. OnCollisionEnter2D is for non-trigger, physical collisions."},
+{"n":19,"pts":2.5,"topic":"Physics & Colliders","q":"Assigning GameObjects to Layers is useful in collision detection because layers let you:","opts":["Change object colors in bulk","Filter which objects are allowed to collide with or trigger each other","Make objects invisible","Control object size"],"ans":1,"exp":"Layers are group labels. The collision system (and your scripts) can check them \u2014 e.g., only the object on the Bird layer should add score when it crosses a score trigger."},
+{"n":20,"pts":2.5,"topic":"C# Scripting","q":"In a Unity C# script, the Start() method runs:","opts":["Every frame","Once, when the script becomes enabled, before the first frame","Every time a key is pressed","Only when the game is paused"],"ans":1,"exp":"Start() is the one-time setup room: it executes once before the first Update. Initialization goes here."},
+{"n":21,"pts":2.5,"topic":"C# Scripting","q":"The Update() method runs:","opts":["Once at game start","Once per second","Every frame while the script is enabled","Only when input is detected"],"ans":2,"exp":"Update() is the game's heartbeat \u2014 called every rendered frame (\u224860\u00d7 per second at 60 FPS). Movement and input checks live here."},
+{"n":22,"pts":2.5,"topic":"C# Scripting","q":"Camera-follow code is often placed in LateUpdate() instead of Update() because LateUpdate():","opts":["Runs faster than Update","Runs after all Update() calls finish, so the camera follows a player that has already moved this frame","Compiles the code differently","Only runs when the game is paused"],"ans":1,"exp":"If the camera moves before the player does in the same frame, it chases a stale position and jitters. LateUpdate runs last, so the camera always sees the player's final position."},
+{"n":23,"pts":2.5,"topic":"C# Scripting","q":"Declaring a script variable as public (e.g., public float jumpForce;) means:","opts":["It only works in 2D games","It appears in the Inspector for easy tuning and other scripts can access it","It is hidden from other developers","The game runs faster"],"ans":1,"exp":"public exposes the variable to the Inspector \u2014 tweak values while the game runs, no recompile \u2014 and lets other scripts read or set it."},
+{"n":24,"pts":2.5,"topic":"C# Scripting","q":"You want to adjust the bird's flap strength from the Inspector while testing. You should declare it as a:","opts":["public float variable","static string variable","private int variable","const bool variable"],"ans":0,"exp":"Tunable-from-Inspector \u2192 public. A number with decimals \u2192 float. private hides it from the Inspector, const can never change, and a string/bool is the wrong type entirely."},
+{"n":25,"pts":2.5,"topic":"C# Scripting","q":"In C#, what is the difference between = and == ?","opts":["They are interchangeable","== assigns a value; = checks equality","= assigns a value; == checks whether two values are equal","== only works with strings"],"ans":2,"exp":"One equals sign stores (x = 5 puts 5 into x); two equals signs ask a question (x == 5 \u2192 true/false). Writing = inside an if is a classic bug."},
+{"n":26,"pts":2.5,"topic":"C# Scripting","q":"Which Vector2 value represents straight DOWNWARD movement?","opts":["Vector2(1, 0)","Vector2(0, 1)","Vector2(\u22121, 0)","Vector2(0, \u22121)"],"ans":3,"formula":"Vector2(x, y) \u00b7 +x right, \u2212x left \u00b7 +y up, \u2212y down","exp":"The second slot is the Y axis, and negative Y points down: (0, \u22121). Positive Y (0, 1) is up; the X slot handles left/right."},
+{"n":27,"pts":2.5,"topic":"C# Scripting","q":"What is the difference between Input.GetKey and Input.GetKeyDown for the space bar?","opts":["They behave identically","GetKey is true every frame the key is held; GetKeyDown is true only on the single frame the key is first pressed","GetKeyDown is true when the key is released","GetKey returns how long the key was held"],"ans":1,"exp":"GetKeyDown fires once per press \u2014 ideal for a flap or jump. GetKey stays true the whole time the key is held \u2014 ideal for continuous movement."},
+{"n":28,"pts":2.5,"topic":"C# Scripting","q":"To change how fast and in which direction a physics object moves, a script sets which Rigidbody2D property?","opts":["mass","gravityScale","velocity","drag"],"ans":2,"exp":"velocity is a vector holding both speed and direction \u2014 e.g., myRigidbody.velocity = Vector2.up * flapStrength. Mass and drag shape how forces affect it; gravityScale scales gravity."},
+{"n":29,"pts":2.5,"topic":"C# Scripting","q":"An if statement in programming works most like:","opts":["A loop that repeats code forever","A gate that only lets the code inside run when its condition is true","A method that runs at startup","A component that adds physics"],"ans":1,"exp":"if (condition) { \u2026 } is a gate: condition true \u2192 the block runs; false \u2192 the program walks past it."},
+{"n":30,"pts":2.5,"topic":"C# Scripting","q":"In Unity scripting, a \u201creference\u201d is best described as:","opts":["A link to the Unity documentation","A backup copy of the game","A connection slot that lets your script talk to another component or GameObject","A type of animation"],"ans":2,"exp":"public LogicScript logic; creates a slot; filling it (in the Inspector or via code) wires your script to that other object so you can call its methods \u2014 like saving a phone number."},
+{"n":31,"pts":2.5,"topic":"C# Scripting","q":"Update() begins with: if (!gameStarted) { return; }  \u2014 when gameStarted is false, the return statement:","opts":["Restarts the game","Sets gameStarted to true","Causes a runtime error","Exits Update() immediately, skipping all the movement code below it"],"ans":3,"exp":"return leaves the method on the spot. It's a guard clause: while the game hasn't started, every frame bails out early and nothing moves."},
+{"n":32,"pts":2.5,"topic":"C# Scripting","q":"GameObject.FindGameObjectWithTag(\"GameManager\") does what?","opts":["Creates a new GameObject tagged GameManager","Searches the scene and returns the GameObject that has that tag","Deletes every object with that tag","Renames the current object's tag"],"ans":1,"exp":"It's a scene-wide search by tag \u2014 the standard way for a spawned object (like a pipe) to find the one logic/manager object it needs to talk to."},
+{"n":33,"pts":2.5,"topic":"Game Logic & Patterns","q":"In many endless games (Flappy Bird, runners), the player barely moves horizontally. The feeling of racing forward is created by:","opts":["Animating the player's sprite","Moving the obstacles and background toward the player while the player stays roughly still","Rotating the camera","Increasing the frame rate over time"],"ans":1,"exp":"It's a treadmill illusion: the world scrolls past a mostly-stationary player. Simpler math, no floating-point drift, and the camera never has to chase anyone."},
+{"n":34,"pts":2.5,"topic":"Game Logic & Patterns","q":"A grounded character that is not jumping has its vertical direction set to a small negative value (e.g., direction.y = \u22122) instead of 0. Why?","opts":["It makes the player fall faster when walking off ledges","It keeps the controller pressed against the ground so isGrounded stays reliably true","It is a bug \u2014 it should always be 0","It prevents the player from ever jumping"],"ans":1,"exp":"With y = 0 the controller can hover a hair above the floor and isGrounded flickers false. A constant small downward push keeps solid contact \u2014 a standard CharacterController trick."},
+{"n":35,"pts":2.5,"topic":"Game Logic & Patterns","q":"A tile manager stores spawned ground tiles in a List<GameObject> and always destroys element [0] first. The List is used because it:","opts":["Makes the code run faster","Is required by Unity for all spawning","Keeps the tiles in spawn order, so index 0 is always the oldest tile \u2014 the one behind the player, safe to delete","Automatically destroys objects by itself"],"ans":2,"exp":"A List preserves order: add new tiles at the end, remove from the front. That queue-like pattern is exactly how endless runners recycle the road."},
+{"n":36,"pts":2.5,"topic":"Game Logic & Patterns","q":"A 3D runner player uses a CharacterController component. To detect hitting an obstacle, its script uses OnControllerColliderHit instead of OnCollisionEnter2D because:","opts":["OnCollisionEnter2D is deprecated","The two are interchangeable","OnControllerColliderHit is the collision callback for CharacterController movement \u2014 the 2D Rigidbody callbacks don't apply here","OnControllerColliderHit runs faster"],"ans":2,"exp":"Each movement system has its own callbacks: CharacterController \u2192 OnControllerColliderHit; Rigidbody2D \u2192 OnCollisionEnter2D / OnTriggerEnter2D. You use the one matching how the object actually moves."},
+{"n":37,"pts":2.5,"topic":"Game Logic & Patterns","q":"A score trigger's script checks if (collision.gameObject.layer == 3) before adding a point. If that if statement were deleted, then:","opts":["Only the bird would still add score","Every object that enters the trigger \u2014 pipes, ground, anything \u2014 would add score","The score would never increase","The game would crash"],"ans":1,"exp":"The layer check is the filter. Remove the gate and the trigger stops discriminating: anything overlapping it calls addScore. Filters are why layers exist (see the Layers question!)."},
+{"n":38,"pts":2.5,"topic":"Code Analysis","q":"Lane code: float targetX = (desiredLane \u2212 1) * laneDistance;  With desiredLane = 0 and laneDistance = 5, targetX is:","opts":["\u22125","0","5","\u221210"],"ans":0,"formula":"targetX = (desiredLane \u2212 1) \u00d7 laneDistance \u00b7 lane 1 = center (x = 0)","exp":"(0 \u2212 1) \u00d7 5 = \u22125. Lane 1 is the center at x = 0; lane 0 sits one laneDistance to the left, lane 2 one to the right."},
+{"n":39,"pts":2.5,"topic":"Code Analysis","q":"Spawn code: threshold = zSpawn \u2212 (numberOfTiles \u00d7 tileLength); spawn when playerZ \u2212 safeZone > threshold.  With zSpawn = 120, numberOfTiles = 4, tileLength = 25, safeZone = 20, spawning starts when:","opts":["playerZ > 20","playerZ > 40","playerZ > 100","playerZ > 120"],"ans":1,"formula":"threshold = zSpawn \u2212 (tiles \u00d7 length) \u00b7 spawn when playerZ \u2212 safeZone > threshold","exp":"threshold = 120 \u2212 (4\u00d725) = 20. Condition: playerZ \u2212 20 > 20 \u2192 playerZ > 40. Plug the numbers into the formula step by step \u2014 that's the whole question."},
+{"n":40,"pts":2.5,"topic":"Code Analysis","q":"Falling code runs every frame: direction.y += gravity * Time.deltaTime;  With gravity = \u221230 and deltaTime \u2248 0.017 (60 FPS), after 1 full second of falling, direction.y is approximately:","opts":["\u22120.5","\u221230","0","\u221260"],"ans":1,"formula":"\u0394v per frame = gravity \u00d7 deltaTime \u00b7 after t seconds: v \u2248 gravity \u00d7 t","exp":"Each frame adds \u221230 \u00d7 0.017 \u2248 \u22120.5. Sixty frames \u00d7 \u22120.5 = \u221230 after one second \u2014 deltaTime makes per-frame changes add up to per-second physics regardless of frame rate."}
+];
+const LET = ['A','B','C','D'];
+const TOPICS = [...new Set(BANK.map(q=>q.topic))];
+const EXAM_SECONDS = 60*60;
+
+const $ = id => document.getElementById(id);
+const scr = {start:$('scrStart'), quiz:$('scrQuiz'), res:$('scrResults')};
+function show(name){ for(const k in scr) scr[k].classList.toggle('hidden', k!==name); }
+
+let S = null; // session state
+let timerId = null;
+let activeTopics = new Set(TOPICS);
+
+/* ---------- topic chips ---------- */
+const chipsEl = $('chips');
+TOPICS.forEach(t=>{
+  const b = document.createElement('button');
+  b.className = 'chip on'; b.textContent = t;
+  b.onclick = ()=>{
+    if(b.classList.contains('on') && activeTopics.size===1) return; // keep at least one
+    b.classList.toggle('on');
+    b.classList.contains('on') ? activeTopics.add(t) : activeTopics.delete(t);
+  };
+  chipsEl.appendChild(b);
+});
+
+/* ---------- helpers ---------- */
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function makeItems(pool){
+  return shuffle(pool).map(q=>{
+    const order = shuffle([0,1,2,3]);
+    return { q, order, picked:null };
+  });
+}
+
+function fmt(n){ return String(n).padStart(2,'0'); }
+function fmtTime(s){ const m=Math.floor(s/60), ss=s%60; return `${fmt(m)}:${fmt(ss)}`; }
+
+function setHUD(){
+  const h = $('hud');
+  if(!S){ h.innerHTML = 'STATUS: <b>STANDBY</b>'; return; }
+  const right = S.items.filter(it=>it.picked!==null && it.order[it.picked]===it.q.ans).length;
+  const answered = S.items.filter(it=>it.picked!==null).length;
+  let txt = `MODE: <b>${S.mode==='exam'?'EXAM SIM':'PRACTICE'}</b> · SCORE: <b>${right}/${answered}</b>`;
+  if(S.mode==='exam') txt += ` · <span class="timer">⏱ ${fmtTime(S.timeLeft)}</span>`;
+  h.innerHTML = txt;
+}
+function setSignal(){
+  const done = S ? S.idx / S.items.length : 0;
+  $('sig').style.width = (done*100)+'%';
+}
+
+/* ---------- session flow ---------- */
+function startSession(mode, poolOverride){
+  let pool;
+  if(poolOverride) pool = poolOverride;
+  else if(mode==='practice') pool = BANK.filter(q=>activeTopics.has(q.topic));
+  else pool = BANK;
+  if(!pool.length) return;
+  S = { mode, items: makeItems(pool), idx:0, answered:false, requeue:[], timeLeft:EXAM_SECONDS };
+  if(mode==='exam'){
+    clearInterval(timerId);
+    timerId = setInterval(()=>{
+      S.timeLeft--; setHUD();
+      if(S.timeLeft<=0){ clearInterval(timerId); finish(); }
+    },1000);
+  }
+  show('quiz'); render();
+}
+
+function render(){
+  const it = S.items[S.idx];
+  $('qCount').textContent = `Q ${fmt(S.idx+1)} / ${fmt(S.items.length)}`;
+  $('qPts').textContent = it.q.pts ? it.q.pts + ' pts' : '';
+  $('qTopic').textContent = it.q.topic;
+  $('qText').textContent = it.q.q;
+  const fx = $('qFormula');
+  if(it.q.formula){
+    fx.innerHTML = '<span class="flabel">HINT / FORMULA</span>' + esc(it.q.formula);
+    fx.classList.remove('hidden');
+  } else fx.classList.add('hidden');
+  const box = $('qOpts'); box.innerHTML='';
+  it.order.forEach((origIdx, pos)=>{
+    const b = document.createElement('button');
+    b.className='opt';
+    b.innerHTML = `<span class="key">${LET[pos]}</span><span>${esc(it.q.opts[origIdx])}</span>`;
+    b.onclick = ()=>pick(pos);
+    box.appendChild(b);
+  });
+  $('qFeed').classList.add('hidden');
+  $('btnNext').disabled = true;
+  $('btnNext').textContent = (S.idx===S.items.length-1 && !(S.mode==='practice'&&S.requeue.length)) ? 'FINISH ✓' : 'NEXT →';
+  S.answered=false;
+  setHUD(); setSignal();
+}
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+function pick(pos){
+  const it = S.items[S.idx];
+  if(S.answered) return;
+  it.picked = pos;
+  S.answered = true;
+  const btns = [...$('qOpts').children];
+  const correctPos = it.order.indexOf(it.q.ans);
+  if(S.mode==='practice'){
+    btns.forEach((b,i)=>{
+      b.disabled=true;
+      if(i===correctPos) b.classList.add('correct');
+      else if(i===pos) b.classList.add('wrong');
+    });
+    const good = pos===correctPos;
+    const f = $('qFeed');
+    f.className = 'feedback ' + (good?'good':'bad');
+    f.innerHTML = `<b>${good?'✓ CORRECT':'✗ INCORRECT — answer: '+LET[correctPos]}</b><br>${esc(it.q.exp)}`;
+    f.classList.remove('hidden');
+    if(!good) S.requeue.push(it.q);
+  } else {
+    btns.forEach((b,i)=>{ b.classList.toggle('sel', i===pos); });
+  }
+  $('btnNext').disabled = false;
+  setHUD();
+}
+
+function next(){
+  if(!S.answered) return;
+  if(S.idx < S.items.length-1){ S.idx++; render(); return; }
+  // end of list
+  if(S.mode==='practice' && S.requeue.length){
+    // requeue missed until mastered
+    S.items = makeItems(S.requeue);
+    S.requeue = [];
+    S.idx = 0;
+    render();
+    return;
+  }
+  finish();
+}
+
+function finish(){
+  clearInterval(timerId);
+  // For exam: score all items. For practice: report first-pass performance stored on BANK order — simpler: aggregate everything answered this session.
+  const answered = S.items.filter(it=>it.picked!==null);
+  const graded = S.mode==='exam' ? S.items : S.allGraded || answered;
+  // collect per-question first results across session (practice may have requeues; we track misses via S.missLog)
+  const results = (S.missLog) ? S.missLog : S.items.map(it=>({
+    q: it.q,
+    right: it.picked!==null && it.order[it.picked]===it.q.ans,
+    pickedText: it.picked===null ? '(no answer)' : it.q.opts[it.order[it.picked]]
+  }));
+  const right = results.filter(r=>r.right).length;
+  const ptsEarned = results.reduce((s,r)=>s + (r.right ? (r.q.pts||0) : 0), 0);
+  const ptsTotal  = results.reduce((s,r)=>s + (r.q.pts||0), 0);
+  const pct = Math.round(100*right/results.length);
+  const sb = $('rScore');
+  sb.textContent = pct + '%';
+  sb.className = 'score-big ' + (pct>=80?'':'mid') ;
+  if(pct<60) sb.className='score-big low';
+  $('rRaw').textContent = `${right} / ${results.length} correct · ${ptsEarned.toFixed(2).replace(/\.00$/,'')} / ${ptsTotal.toFixed(0)} points` + (S.mode==='exam' ? ` · time used ${fmtTime(EXAM_SECONDS-S.timeLeft)}` : '');
+  $('rVerdict').textContent =
+    pct>=90 ? 'Signal locked. You are ready — walk into the final like you own the lab.' :
+    pct>=80 ? 'Strong trace. Review the missed questions below and you are exam-ready.' :
+    pct>=60 ? 'Partial lock. The per-topic table shows where the noise is — reopen those lecture decks, then retry the missed questions.' :
+              'Weak signal. Do not panic: retry the missed questions below, then rerun the full set. Every explanation points back to a lecture concept.';
+  // per topic
+  const tb = $('rTopics'); tb.innerHTML='';
+  TOPICS.forEach(t=>{
+    const rs = results.filter(r=>r.q.topic===t);
+    if(!rs.length) return;
+    const rr = rs.filter(r=>r.right).length;
+    const p = Math.round(100*rr/rs.length);
+    const cls = p>=80?'':(p>=60?'mid':'low');
+    tb.insertAdjacentHTML('beforeend',
+      `<tr><td>${esc(t)}</td><td class="num">${rr}/${rs.length}</td><td><div class="bar"><i class="${cls}" style="width:${p}%"></i></div></td></tr>`);
+  });
+  // missed
+  const missed = results.filter(r=>!r.right);
+  const mw = $('rMissWrap'), mbox = $('rMiss'); mbox.innerHTML='';
+  mw.classList.toggle('hidden', missed.length===0);
+  missed.forEach(r=>{
+    mbox.insertAdjacentHTML('beforeend',
+      `<div class="miss"><div class="mq">${esc(r.q.q)}</div>
+        <div class="mline"><span class="you">Your answer:</span> ${esc(r.pickedText)}</div>
+        <div class="mline"><span class="right">Correct:</span> ${esc(r.q.opts[r.q.ans])}</div>
+        ${r.q.formula ? '<div class="formula" style="margin:8px 0 0"><span class="flabel">HINT / FORMULA</span>'+esc(r.q.formula)+'</div>' : ''}
+        <div class="why">${esc(r.q.exp)}</div></div>`);
+  });
+  $('btnRetryMiss').classList.toggle('hidden', missed.length===0);
+  $('btnRetryMiss').onclick = ()=> startSession('practice', missed.map(r=>r.q));
+  S._missedPool = missed.map(r=>r.q);
+  show('res');
+  S = null; setHUD(); $('sig').style.width='100%';
+}
+
+/* Practice sessions requeue missed items, so log first-pass results for the report */
+function attachMissLog(){
+  // wrap pick to record first-pass results in practice
+}
+
+/* Practice first-pass logging: record result the first time each unique question is answered */
+const origPick = pick;
+pick = function(pos){
+  const it = S.items[S.idx];
+  const before = S.answered;
+  origPick(pos);
+  if(before || S.mode!=='practice') return;
+  S.missLog = S.missLog || [];
+  if(!S.missLog.some(r=>r.q===it.q)){
+    S.missLog.push({
+      q: it.q,
+      right: it.order[pos]===it.q.ans,
+      pickedText: it.q.opts[it.order[pos]]
+    });
+  }
+  if(S.mode==='practice' && S.idx===S.items.length-1 && S.requeue.length){
+    $('btnNext').textContent = 'NEXT \u2192';
+  }
+};
+
+/* ---------- events ---------- */
+$('btnPractice').onclick = ()=>startSession('practice');
+$('btnExam').onclick = ()=>startSession('exam');
+$('btnNext').onclick = next;
+$('btnQuit').onclick = ()=>{ clearInterval(timerId); S=null; setHUD(); $('sig').style.width='0'; show('start'); };
+$('btnRestart').onclick = ()=>{ show('start'); $('sig').style.width='0'; setHUD(); };
+
+document.addEventListener('keydown', e=>{
+  if(scr.quiz.classList.contains('hidden')) return;
+  const k = e.key.toLowerCase();
+  const map = {'1':0,'2':1,'3':2,'4':3,'a':0,'b':1,'c':2,'d':3};
+  if(k in map){ const btns=$('qOpts').children; if(btns[map[k]]) btns[map[k]].click(); }
+  else if(k==='enter' || k==='arrowright'){ if(!$('btnNext').disabled) next(); }
+});
+</script>
+</body>
+</html>
