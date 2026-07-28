@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAC280 — Lab: Road Crew Commissioning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#0b0c0e; --board:#131519; --panel:#1a1d22; --trace:#262a31; --edge:#3a4048;
+  --hivis:#ffb020; --cone:#ff6a35; --phos:#4fe08a; --cyan:#5cc8ff; --red:#ff6b6b;
+  --ink:#eceadf; --dim:#8d949e;
+  --display:'Chakra Petch',system-ui,sans-serif;
+  --body:'IBM Plex Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--void);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px);}
+.hazard{height:9px;background:repeating-linear-gradient(45deg,var(--hivis) 0 13px,#0b0c0e 13px 26px)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 90px}
+h1,h2,h3,h4{font-family:var(--display);letter-spacing:.01em}
+.muted{color:var(--dim)}
+.hide{display:none !important}
+
+/* ---------- rail ---------- */
+#rail{position:sticky;top:0;z-index:60;background:rgba(11,12,14,.95);backdrop-filter:blur(9px);border-bottom:1px solid var(--trace)}
+.rail-in{max-width:1080px;margin:0 auto;padding:9px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.rail-tag{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.05em;text-transform:uppercase}
+.rail-tag span{color:var(--hivis)}
+.rail-tag small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--dim);font-weight:400}
+.chip{font-family:var(--mono);font-size:11px;letter-spacing:.08em;padding:5px 10px;border:1px solid var(--edge);border-radius:2px;color:var(--dim)}
+.chip b{color:var(--ink)}
+.btn{font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  background:var(--panel);color:var(--ink);border:1px solid var(--edge);padding:8px 13px;border-radius:2px;cursor:pointer;transition:.12s}
+.btn:hover{border-color:var(--hivis);color:var(--hivis)}
+.btn:focus-visible{outline:2px solid var(--hivis);outline-offset:2px}
+.btn.primary{background:var(--hivis);color:#12130f;border-color:var(--hivis)}
+.btn.primary:hover{background:#ffc24d;color:#12130f}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+/* ---------- header / gate ---------- */
+header{padding:46px 0 26px;border-bottom:1px dashed var(--trace)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--hivis);margin-bottom:12px}
+h1{font-size:clamp(30px,5.6vw,52px);line-height:1;margin:0 0 16px;text-transform:uppercase;font-weight:700}
+h1 span{color:var(--hivis)}
+.lede{max-width:66ch;color:#c6cbd2}
+.card{background:var(--board);border:1px solid var(--trace);border-radius:3px;padding:20px;margin-top:22px}
+.card.accent{border-left:3px solid var(--hivis)}
+.field-row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+input[type=text],input[type=number],textarea{font-family:var(--mono);font-size:13.5px;background:var(--void);color:var(--ink);
+  border:1px solid var(--edge);border-radius:2px;padding:8px 10px}
+input[type=text],input[type=number]{min-width:190px}
+textarea{width:100%;font-family:var(--body);font-size:14px;min-height:96px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--hivis)}
+
+/* ---------- stations ---------- */
+.station{background:var(--board);border:1px solid var(--trace);border-radius:3px;margin:26px 0;overflow:hidden}
+.st-head{display:flex;gap:14px;align-items:baseline;padding:13px 18px;background:var(--panel);border-bottom:1px solid var(--trace);flex-wrap:wrap}
+.st-code{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--hivis)}
+.st-head h2{flex:1;margin:0;font-size:21px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;min-width:220px}
+.st-time{font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+.st-body{padding:18px}
+.brief{border-left:2px solid var(--edge);padding-left:14px;color:#c6cbd2;margin:0 0 16px}
+.spec{background:var(--void);border:1px solid var(--trace);border-radius:2px;padding:10px 14px;margin-bottom:18px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 22px}
+.spec>div{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:12px;padding:3px 0;border-bottom:1px dotted var(--trace)}
+.spec>div span:first-child{color:var(--dim)}
+.spec>div span:last-child{color:var(--hivis);font-weight:600;text-align:right}
+
+/* ---------- questions ---------- */
+.q{padding:15px 0;border-bottom:1px dashed var(--trace)}
+.q:last-child{border-bottom:none}
+.q-head{display:flex;gap:12px;align-items:flex-start}
+.q-id{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--hivis);min-width:34px;padding-top:3px;letter-spacing:.05em}
+.q-text{flex:1}
+.q-pts{font-family:var(--mono);font-size:10.5px;color:var(--dim);white-space:nowrap;padding-top:3px}
+.fbar{margin-left:46px;margin-top:8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.flab{font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;color:var(--dim);border:1px solid var(--edge);border-radius:2px;padding:1px 5px;flex-shrink:0}
+.fbar code{font-family:var(--mono);font-size:12px;color:var(--cyan)}
+.fbar.cv code{color:var(--dim)}
+.ans{margin-left:46px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.unit{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.choices{margin-left:46px;margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.choice{display:flex;gap:9px;align-items:flex-start;padding:8px 11px;background:var(--panel);border:1px solid var(--trace);border-radius:2px;cursor:pointer}
+.choice:hover{border-color:var(--edge)}
+.choice.sel{border-color:var(--hivis);background:rgba(255,176,32,.07)}
+.choice input{margin-top:4px;accent-color:var(--hivis);flex-shrink:0}
+.choice .k{font-family:var(--mono);font-size:11px;color:var(--dim);flex-shrink:0}
+.hintbtn{margin-left:46px;margin-top:8px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  background:none;border:none;color:var(--dim);cursor:pointer;padding:2px 0;border-bottom:1px dotted var(--edge)}
+.hintbtn:hover{color:var(--hivis)}
+.hint{margin-left:46px;margin-top:8px;padding:9px 12px;background:rgba(92,200,255,.07);border-left:2px solid var(--cyan);
+  border-radius:2px;font-size:13px;color:#c6cbd2}
+code.k{font-family:var(--mono);font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:2px;color:var(--hivis)}
+.fx{font-family:var(--mono);color:var(--cyan)}
+.print-answer{display:none}
+
+/* ---------- reference card ---------- */
+.refcard{background:var(--board);border:1px solid var(--trace);border-left:3px solid var(--cyan);border-radius:3px;padding:18px;margin:24px 0}
+.refgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin-top:14px}
+.refbox{background:var(--void);border:1px solid var(--trace);border-radius:2px;padding:11px 13px}
+.refbox h4{margin:0 0 6px;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--hivis)}
+.refbox p{margin:0;font-family:var(--mono);font-size:11.5px;line-height:1.65;color:#c6cbd2}
+
+/* ---------- bench ---------- */
+canvas{width:100%;height:230px;background:#0e1013;border:1px solid var(--trace);border-radius:2px;display:block;margin-top:12px}
+
+/* ---------- lock / submit ---------- */
+.banner{font-family:var(--mono);font-size:12px;letter-spacing:.05em;border:1px solid var(--hivis);color:var(--hivis);
+  border-radius:2px;padding:11px 14px;margin-bottom:14px;line-height:1.7}
+.payload{font-family:var(--mono);font-size:10.5px;word-break:break-all;background:var(--void);border:1px dashed var(--edge);
+  border-radius:2px;padding:11px;color:var(--dim);max-height:150px;overflow:auto;user-select:all}
+.locked .q input,.locked .q textarea{opacity:.55}
+
+/* ---------- report ---------- */
+.grade-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:14px}
+.grade-tbl th,.grade-tbl td{border:1px solid var(--trace);padding:6px 9px;text-align:left;vertical-align:top}
+.grade-tbl th{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:500}
+.grade-tbl td:nth-child(3),.grade-tbl td:nth-child(4){font-family:var(--mono);font-size:11.5px}
+.ok{color:var(--phos)} .no{color:var(--red)}
+.score-big{font-family:var(--display);font-size:60px;font-weight:700;line-height:.9;color:var(--hivis)}
+.meta-strip{font-family:var(--mono);font-size:11px;letter-spacing:.09em;color:var(--dim)}
+
+footer{border-top:1px dashed var(--trace);margin-top:44px;padding:22px 0;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.05em;color:var(--dim);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(150%);background:var(--hivis);color:#12130f;
+  font-family:var(--mono);font-size:12px;font-weight:600;padding:10px 18px;border-radius:2px;z-index:200;transition:transform .26s}
+.toast.on{transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:620px){
+  .fbar,.ans,.choices,.hint,.hintbtn{margin-left:0}
+  input[type=text],input[type=number]{min-width:0;width:100%}
+  .field{flex:1 1 100%}
+}
+@media print{
+  @page{margin:14mm 12mm}
+  body{background:#fff!important;color:#000;font-size:10.5pt;line-height:1.4;background-image:none}
+  .wrap{max-width:none;padding:0}
+  #rail,.noprint,.hintbtn,.hint,canvas,.hazard{display:none!important}
+  header{padding:0 0 10px}
+  h1,h1 span{font-size:20pt;color:#000}
+  .eyebrow,.st-code,.q-id,.unit,.fx,code.k,.spec>div span:last-child{color:#000!important}
+  .card,.station,.spec,.refcard,.refbox{background:#fff!important;border:1px solid #999;break-inside:avoid}
+  .st-head{background:#eee!important;border-color:#999;padding:7px 10px}
+  .st-body{padding:10px}
+  .brief,.muted,.q-pts,.st-time,.meta-strip{color:#333;border-color:#777}
+  .q{break-inside:avoid;padding:6px 0}
+  input,textarea{display:none!important}
+  .print-answer{display:inline-block!important;font-family:var(--mono);font-weight:600;border-bottom:1px solid #000;
+    min-width:130px;padding:0 4px;color:#000}
+  .choice{padding:1px 0;background:none!important;border:none!important}
+  .choice input{display:none!important}
+  .payload{color:#000;border-color:#777;font-size:7pt;max-height:none}
+  .banner,.score-big{color:#000;border-color:#777}
+  .grade-tbl th,.grade-tbl td{border-color:#999;color:#000}
+  .ok,.no{color:#000!important;font-weight:700}
+  .fbar code{color:#000!important}
+}
+</style>
+</head>
+<body>
+<div class="hazard"></div>
+
+<div id="rail">
+  <div class="rail-in">
+    <div class="rail-tag">MAC<span>280</span> · Lab<small>Road Crew Commissioning</small></div>
+    <span class="chip" id="chipSet">set —</span>
+    <span class="chip" id="chipPts">— pts</span>
+    <span class="chip" id="chipProg">0 answered</span>
+    <div style="flex:1"></div>
+    <button class="btn noprint" id="btnPdfTop">Print / PDF</button>
+    <button class="btn noprint" id="btnInstr">Instructor</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Unity Endless Runner · Parts 1–5 · 90 minutes</div>
+  <h1>Road Crew<br><span>Commissioning</span></h1>
+  <p class="lede">A studio has handed you an endless runner that nearly works. Six work orders sit on your desk: certify the player controller, sign off the camera rig, fix a jump that fails QA, fabricate the tile set, commission the infinite road controller, and audit the whole thing before it ships. Every number below is drawn for you personally — the crew next to you is auditing a different build.</p>
+</header>
+
+<!-- ================= GATE ================= -->
+<section id="gate">
+  <div class="card accent">
+    <h3 style="margin:0 0 4px;font-size:19px">Step 1 — Draw your parameter set</h3>
+    <p class="muted" style="margin:0 0 16px">Your name seeds the draw. Type it exactly the same way every time you open this file, or you will be handed a different build and your saved work will not match.</p>
+    <div class="field-row">
+      <div class="field"><label for="sFirst">First name</label><input type="text" id="sFirst" placeholder="First" autocomplete="given-name"></div>
+      <div class="field"><label for="sLast">Last name</label><input type="text" id="sLast" placeholder="Last" autocomplete="family-name"></div>
+      <button class="btn primary" id="btnStart">Draw my parameters</button>
+    </div>
+    <p class="muted" style="margin:14px 0 0;font-size:13px">Work is saved in this browser as you type. Nothing is uploaded. When you finish, you lock your answers and receive a submission code to paste into Brightspace — your score is released by your instructor.</p>
+  </div>
+</section>
+
+<!-- ================= INSTRUCTOR CONSOLE ================= -->
+<section id="console" class="hide noprint">
+  <div class="card accent">
+    <h3 style="margin:0 0 4px;font-size:19px">Instructor console</h3>
+    <p class="muted" style="margin:0 0 14px">Paste a submission code. The student's parameter set is rebuilt from the name inside the payload and every answer is regraded from scratch — nothing in the code is trusted except the answers themselves.</p>
+    <div class="field-row" style="margin-bottom:12px">
+      <div class="field"><label for="pcode">Passcode</label><input type="text" id="pcode" placeholder="—" style="min-width:150px"></div>
+    </div>
+    <label class="muted" style="font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase">Submission code</label>
+    <textarea id="payIn" placeholder="MAC280-ER::…" style="min-height:90px;font-family:var(--mono);font-size:11.5px;margin-top:5px"></textarea>
+    <div class="btn-row">
+      <button class="btn primary" id="btnGradeCode">Grade submission</button>
+      <button class="btn" id="btnRevealKey">Reveal key for the open build</button>
+      <button class="btn" id="btnCsv">Export roster row</button>
+      <button class="btn" id="btnCloseConsole">Close</button>
+    </div>
+    <p id="consoleMsg" style="font-family:var(--mono);font-size:12.5px;margin:14px 0 0"></p>
+  </div>
+  <div id="report"></div>
+</section>
+
+<!-- ================= LAB ================= -->
+<div id="printHead"></div>
+<div id="lab"></div>
+
+<!-- ================= SUBMIT ================= -->
+<section id="submitCard" class="hide">
+  <div class="card accent">
+    <h3 style="margin:0 0 4px;font-size:19px">Step 3 — Lock and submit</h3>
+    <p class="muted" style="margin:0 0 4px">Locking freezes every field and stamps your submission. It cannot be undone in this browser. Your score is not shown here.</p>
+    <div class="btn-row">
+      <button class="btn primary" id="btnLock">Lock my answers</button>
+      <button class="btn" id="btnPdf">Print / PDF</button>
+      <button class="btn" id="btnCopy">Copy submission code</button>
+    </div>
+    <div id="lockOut" style="margin-top:16px"></div>
+  </div>
+</section>
+
+<footer>
+  <span>MAC280 Game Programming · LaGuardia Community College · Prof. Khalid Kassou</span>
+  <span id="fStamp"></span>
+</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CONFIG — edit these before publishing a new term
+   ============================================================ */
+const CONFIG = {
+  PASSCODE : "kkq3",
+  SALT     : "MAC280-EndlessRunner-2026",  // change this to redraw every student's build
+  TOL      : 0.015,                        // 1.5% relative tolerance on numeric answers
+  TAG      : "MAC280-ER",
+  TITLE    : "MAC280 — Lab: Road Crew Commissioning"
+};
+
+/* ============================================================
+   Primitives
+   ============================================================ */
+function hashStr(s){ let h=2166136261>>>0;
+  for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h>>>0; }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0;
+  let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t;
+  return ((t^t>>>14)>>>0)/4294967296; }; }
+const norm  = s => String(s==null?"":s).toLowerCase().replace(/\s+/g," ").trim();
+const esc   = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const ceilTo= (v,st)=> +(Math.ceil(v/st)*st).toFixed(6);
+function b64e(str){ return btoa(unescape(encodeURIComponent(str))); }
+function b64d(str){ return decodeURIComponent(escape(atob(str))); }
+function fmt(x,d){ if(!isFinite(x)) return "—";
+  const a=Math.abs(x); const dp = d!=null? d : (a>=100?1 : a>=10?2 : a>=1?3 : 4);
+  return (+x).toFixed(dp).replace(/\.?0+$/,m=>m.includes(".")?"":m); }
+function parseNum(raw){
+  if(raw==null) return null;
+  let s=String(raw).trim().replace(/,/g,"").replace(/\s+/g,"");
+  if(!s) return null;
+  s=s.replace(/[×x]10\^?/i,"e").replace(/\^/,"e");
+  const v=Number(s);
+  return isFinite(v)? v : null;
+}
+function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("on");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),2400); }
+
+const store=(()=>{ let ok=true;
+  try{ localStorage.setItem("__p","1"); localStorage.removeItem("__p"); }catch(e){ ok=false; }
+  const mem={};
+  return { get:k=>{ try{ return ok?localStorage.getItem(k):(mem[k]||null);}catch(e){return mem[k]||null;} },
+           set:(k,v)=>{ try{ ok?localStorage.setItem(k,v):(mem[k]=v);}catch(e){ mem[k]=v; } } };
+})();
+
+/* ============================================================
+   Parameter draw — the whole lab derives from this
+   ============================================================ */
+function buildParams(seed){
+  const r = mulberry32(seed);
+  const rn = (a,b,st)=>{ const n=Math.round((b-a)/st); return +(a+st*Math.floor(r()*(n+1))).toFixed(6); };
+  const pick = a => a[Math.floor(r()*a.length)];
+  const P = {};
+
+  /* A — player controller */
+  P.laneDist = pick([3,3.5,4,4.5,5]);
+  P.smooth   = pick([8,10,12,15]);
+  P.fwd      = rn(8,16,1);
+  P.laneQ    = pick([0,2]);
+  P.px       = rn(-2.5,2.5,0.25);
+  P.fixedDt  = pick([0.02,0.01,0.025]);
+
+  /* B — camera rig */
+  P.camY     = rn(6,12,1);
+  P.camZ     = rn(-14,-6,1);
+  P.plStartZ = rn(0,8,1);
+  P.plLaterZ = rn(90,240,5);
+  P.lerpK    = pick([6,8,10,12]);
+
+  /* C — jump envelope. The brief is derived FROM the legal window,
+     so a satisfying jumpForce always exists for every student. */
+  P.grav    = pick([-15,-18,-20,-22,-25]);
+  P.jumpF   = rn(9,16,0.5);
+  P.barrier = rn(1.4,2.4,0.1);
+  const g   = Math.abs(P.grav);
+  const lo  = Math.sqrt(2*g*P.barrier);
+  const hi  = lo + pick([1.2,1.6,2.0,2.5]);
+  P.deadline = ceilTo(2*hi/g, 0.05);
+  P.ceiling  = ceilTo(hi*hi/(2*g), 0.1);
+
+  /* D — tile fabrication */
+  P.tileLen  = pick([20,25,30,35,40]);
+  P.tileN    = rn(4,9,1);
+  P.prefabN  = rn(4,9,1);
+  P.roadRun  = pick([610,745,890,1055,1190]);
+
+  /* E — infinite road */
+  P.nTiles   = rn(4,8,1);
+  P.safeZ    = P.tileLen + pick([5,8,10,12]);
+  P.aheadK   = rn(3,10,1);
+  P.zSpawnQ  = P.tileLen*(P.nTiles + P.aheadK);
+  P._seed    = seed;   // buildLab uses this to shuffle choice order per student
+  return P;
+}
+
+/* ============================================================
+   The lab itself — six work orders
+   ============================================================ */
+function buildLab(P){
+  const g = Math.abs(P.grav);
+  const S = [];
+  const num   = (id,text,answer,unit,hint,o)=>Object.assign({id,type:"num",text,answer,unit,hint,pts:4,tol:CONFIG.TOL},o||{});
+  const range = (id,text,lo,hi,unit,hint,o)=>Object.assign({id,type:"range",text,lo,hi,unit,hint,pts:4},o||{});
+  const shuf = mulberry32((P._seed ^ 0x9E3779B9)>>>0);
+  const mc = (id,text,choices,correct,hint,o)=>{
+    // Shuffle the options on a per-student stream and follow the correct index.
+    // Two students comparing "B4 is C" learn nothing from each other.
+    const idx=choices.map((_,i)=>i);
+    for(let i=idx.length-1;i>0;i--){ const j=Math.floor(shuf()*(i+1)); const t=idx[i]; idx[i]=idx[j]; idx[j]=t; }
+    return Object.assign({id,type:"mc",text,choices:idx.map(i=>choices[i]),
+      correct:idx.indexOf(correct),hint,pts:4},o||{});
+  };
+  const txt   = (id,text,keywords,hint,o)=>Object.assign({id,type:"text",text,keywords,hint,pts:6},o||{});
+
+  const dirLabel = P.laneQ===0 ? "left" : "right";
+
+  /* ---------- A ---------- */
+  S.push({code:"WORK ORDER A", title:"Player controller certification", time:"14 min",
+    brief:`The runner ships with a <code class="k">CharacterController</code> and three lanes. Before QA will look at anything else you must certify that the lane math lands the player where the design doc says it should. This build uses a lane spacing of <b>${P.laneDist} units</b> and a lateral smoothing factor of <b>${P.smooth}</b>.`,
+    spec:[["laneDistance",P.laneDist+" units"],["smoothing factor k",P.smooth],
+          ["forwardSpeed",P.fwd+" units/s"],["FixedUpdate step",P.fixedDt+" s"]],
+    qs:[
+      num("A1",`The player starts in the middle lane with <code class="k">laneDistance = ${P.laneDist}</code>. The tester presses the <b>${dirLabel} arrow</b> three times in a row. Once the clamp has done its job, what is <span class="fx">targetX</span>?`,
+        (P.laneQ-1)*P.laneDist,"units",
+        `The clamp stops desiredLane at ${P.laneQ} — pressing again cannot push it past the edge. Feed that lane index into the formula.`,
+        {f:"targetX = (desiredLane − 1) × laneDistance", c:"lane 0 = left · lane 1 = middle · lane 2 = right"}),
+      num("A2",`On the very next frame the player has only drifted to <code class="k">transform.position.x = ${P.px}</code>. What value is written into <span class="fx">direction.x</span>?`,
+        ((P.laneQ-1)*P.laneDist - P.px)*P.smooth,"units/s",
+        "Subtract the current x from your A1 answer, then multiply by the smoothing factor. Sign matters.",
+        {f:"direction.x = (targetX − transform.position.x) × k", c:"the result is a velocity, not a position — it shrinks on its own as the gap closes"}),
+      num("A3",`How far does the player travel forward during a <b>single</b> <code class="k">FixedUpdate</code> step?`,
+        P.fwd*P.fixedDt,"units",
+        "One fixed step is worth forwardSpeed × the step duration.",
+        {f:"Δz = forwardSpeed × Time.deltaTime", c:"the step is "+P.fixedDt+" s, not one rendered frame"}),
+      mc("A4","Input is read in <code class=\"k\">Update()</code> but <code class=\"k\">controller.Move()</code> is called in <code class=\"k\">FixedUpdate()</code>. What does that split actually buy you?",
+        ["FixedUpdate is called more often, so motion looks smoother.",
+         "The fixed step makes distance-per-second identical whether the machine renders at 30 fps or 300 fps.",
+         "Keyboard input can only be sampled from FixedUpdate.",
+         "Move() throws an exception if it is called from Update."],
+        1,"One of these is about frame-rate independence. The others are inventions.")
+    ]});
+
+  /* ---------- B ---------- */
+  S.push({code:"WORK ORDER B", title:"Camera rig sign-off", time:"12 min",
+    brief:`The camera sits at <b>(0, ${P.camY}, ${P.camZ})</b> and the player spawns at <b>(0, 0, ${P.plStartZ})</b>. The rig captures its offset once in <code class="k">Start()</code> and then tracks the player on Z only, easing in with <code class="k">Vector3.Lerp</code> at a factor of ${P.lerpK}.`,
+    spec:[["Camera position","(0, "+P.camY+", "+P.camZ+")"],["Player spawn","(0, 0, "+P.plStartZ+")"],
+          ["Lerp factor",P.lerpK],["Tracked axis","Z only"]],
+    qs:[
+      num("B1",`What is <span class="fx">offset.z</span> after <code class="k">Start()</code> runs?`,
+        P.camZ-P.plStartZ,"units",
+        "The offset is camera minus player, not the other way round. Expect a negative number — the camera sits behind.",
+        {f:"offset = transform.position − target.position", c:"you only need the z component"}),
+      num("B2",`The player has now run to <code class="k">z = ${P.plLaterZ}</code>. What z does <span class="fx">newPosition</span> aim the camera at?`,
+        (P.camZ-P.plStartZ)+P.plLaterZ,"units",
+        "Add your B1 offset to the player's current z. The camera keeps exactly that gap forever.",
+        {f:"newPosition.z = offset.z + target.position.z", c:"X and Y are taken from the camera's own transform and do not enter this"}),
+      mc("B3","Why is the follow written in <code class=\"k\">LateUpdate()</code> rather than <code class=\"k\">Update()</code>?",
+        ["LateUpdate runs after every Update has finished, so the player has already moved when the camera reads its position.",
+         "LateUpdate is frame-rate independent and Update is not.",
+         "Camera transforms are locked during Update.",
+         "LateUpdate runs on the fixed physics step."],
+        0,"Think about ordering within a single frame, not about timing accuracy."),
+      mc("B4","A teammate moves the <code class=\"k\">offset = …</code> line out of <code class=\"k\">Start()</code> and into <code class=\"k\">LateUpdate()</code>. What happens?",
+        ["Nothing — it evaluates to the same value every frame.",
+         "The camera follows on all three axes instead of just Z.",
+         "The offset becomes the current gap, so newPosition resolves to where the camera already is and it never moves.",
+         "It throws a NullReferenceException on the first frame."],
+        2,"Substitute the recomputed offset back into newPosition.z and see what cancels.")
+    ]});
+
+  /* ---------- C ---------- */
+  const cLo = Math.sqrt(2*g*P.barrier);
+  const cHi = Math.min(Math.sqrt(2*g*P.ceiling), g*P.deadline/2);
+  S.push({code:"WORK ORDER C", title:"Jump envelope — QA rejection", time:"18 min",
+    brief:`QA has bounced the build. The jump uses <code class="k">gravity = ${P.grav}</code> and <code class="k">jumpForce = ${P.jumpF}</code>. The level team's brief is firm: the player must <b>clear a ${P.barrier}-unit low barrier</b>, must <b>not exceed ${P.ceiling} units</b> of height or the camera loses them, and must be <b>back on the ground within ${P.deadline} s</b> so the next obstacle stays dodgeable. Work analytically — treat the jump as constant acceleration.`,
+    spec:[["gravity",P.grav],["current jumpForce",P.jumpF],["barrier to clear",P.barrier+" units"],
+          ["height ceiling",P.ceiling+" units"],["airtime deadline",P.deadline+" s"]],
+    bench:true,
+    qs:[
+      num("C1",`With the current <code class="k">jumpForce = ${P.jumpF}</code>, how high does the player actually peak?`,
+        P.jumpF*P.jumpF/(2*g),"units",
+        "At the top of the arc the vertical velocity is zero. Solve v² = v₀² + 2aΔy for Δy.",
+        {f:"peak = jumpForce² / (2 × |gravity|)", c:"use the magnitude of gravity — the sign is already accounted for"}),
+      num("C2",`How long does the current jump keep the player off the ground, from launch to landing?`,
+        2*P.jumpF/g,"s",
+        "Time up equals time down. Find the time to reach the peak, then double it.",
+        {f:"airtime = 2 × jumpForce / |gravity|", c:"answer in seconds"}),
+      num("C3",`Leaving gravity at ${P.grav}, what is the <b>smallest</b> jumpForce that just barely clears the ${P.barrier}-unit barrier?`,
+        cLo,"units/s",
+        "Set the peak equal to the barrier height and solve backwards for jumpForce.",
+        {f:"jumpForce = √(2 × |gravity| × height)", c:"this is the floor of your legal window, not a safe value to ship"}),
+      range("C4",`Choose a <b>jumpForce</b> that satisfies all three requirements at once, with gravity fixed at ${P.grav}. Any value inside the legal window scores full marks.`,
+        cLo, cHi, "units/s",
+        "Your window runs from the C3 answer up to whichever is stricter: the ceiling limit or the airtime deadline. Pick something in the middle — do not sit on a boundary.",
+        {f:"clear: jf ≥ √(2g·barrier)   ·   ceiling: jf ≤ √(2g·ceiling)   ·   deadline: jf ≤ g·deadline/2",
+         c:"three inequalities, one number that satisfies all of them"})
+    ]});
+
+  /* ---------- D ---------- */
+  S.push({code:"WORK ORDER D", title:"Tile fabrication", time:"12 min",
+    brief:`The art team delivered a road mesh <b>${P.tileLen} units</b> long. You are building prefab variants on top of it — a clean tile, cone tiles that force a lane change, a high barrier to slide under and a low barrier to jump. The array currently holds <b>${P.prefabN} prefabs</b>, with the clean tile in slot 0.`,
+    spec:[["Road mesh length",P.tileLen+" units"],["Prefabs in array",P.prefabN],
+          ["Clean tile slot","0"],["Test track length",P.roadRun+" units"]],
+    qs:[
+      num("D1",`You lay tiles end to end starting at z = 0. What is the z position of <b>tile number ${P.tileN}</b>?`,
+        (P.tileN-1)*P.tileLen,"units",
+        "Tile 1 sits at 0, tile 2 at one length, and so on. Count the gaps, not the tiles.",
+        {f:"z = (tileIndex − 1) × tileLength", c:"the first tile contributes no offset"}),
+      num("D2",`How many <b>whole tiles</b> must you place to cover the ${P.roadRun}-unit test track with no bare ground at the end?`,
+        Math.ceil(P.roadRun/P.tileLen),"tiles",
+        "Divide, then round up — a partial tile is not a thing you can place.",
+        {f:"tiles = ceil(trackLength ÷ tileLength)", c:"rounding down leaves the player running into the void"}),
+      mc("D3","Why does the road child object need a Box Collider even though it is only scenery?",
+        ["It makes the tile render in front of the skybox.",
+         "The CharacterController resolves against colliders — with no collider on the road the player falls straight through it.",
+         "Unity refuses to build a prefab without one.",
+         "It is what makes isGrounded return false."],
+        1,"Think about what CharacterController.Move actually collides against."),
+      mc("D4","The high barrier and the low barrier demand different things from the player. Which pairing is right?",
+        ["High barrier → jump over it; low barrier → slide under it.",
+         "Both are cleared by switching lanes.",
+         "High barrier → slide under it; low barrier → jump over it.",
+         "Both are cleared by jumping; the height only changes the timing."],
+        2,"Picture where each collider actually sits relative to a running capsule.")
+    ]});
+
+  /* ---------- E ---------- */
+  S.push({code:"WORK ORDER E", title:"Infinite road controller", time:"16 min",
+    brief:`The TileManager keeps <b>${P.nTiles} tiles</b> alive, spawns ahead of the player and destroys behind. Its safe-zone buffer is currently set to <b>${P.safeZ}</b>. The player runs at ${P.fwd} units/s.`,
+    spec:[["numberOfTiles",P.nTiles],["tileLength",P.tileLen+" units"],
+          ["safeZone",P.safeZ+" units"],["forwardSpeed",P.fwd+" units/s"]],
+    qs:[
+      num("E1",`After the <code class="k">Start()</code> loop has spawned its opening tiles, what is <span class="fx">zSpawn</span>?`,
+        P.nTiles*P.tileLen,"units",
+        "Every spawn pushes zSpawn forward by one tile length. Count how many spawns Start() performs.",
+        {f:"zSpawn = numberOfTiles × tileLength", c:"zSpawn always points at where the NEXT tile will go, not the last one placed"}),
+      num("E2",`Later in the run <code class="k">zSpawn</code> has reached <b>${P.zSpawnQ}</b>. What is <span class="fx">threshold</span> on this frame?`,
+        P.zSpawnQ - P.nTiles*P.tileLen,"units",
+        "Threshold trails zSpawn by exactly the length of road you keep alive.",
+        {f:"threshold = zSpawn − (numberOfTiles × tileLength)", c:"both terms are already in world units"}),
+      num("E3",`Using that threshold, what is the player's z at the exact moment the next spawn-and-delete fires?`,
+        (P.zSpawnQ - P.nTiles*P.tileLen) + P.safeZ,"units",
+        "The test is player.z − safeZone > threshold. Solve for the player z that makes it true.",
+        {f:"player.z = threshold + safeZone", c:"the safe zone delays the trigger, it does not move the spawn point"}),
+      mc("E4",`The array holds ${P.prefabN} prefabs. Which call picks a valid random index, and why?`,
+        [`Random.Range(0, ${P.prefabN}) — the int overload treats the maximum as exclusive, so it returns 0 … ${P.prefabN-1}.`,
+         `Random.Range(0, ${P.prefabN-1}) — subtracting one keeps it inside the array.`,
+         `Random.Range(1, ${P.prefabN}) — index 0 is reserved for the clean tile.`,
+         `Random.Range(0, ${P.prefabN}) — the maximum is inclusive, which is exactly what an array needs.`],
+        0,"The integer overload and the float overload disagree about the upper bound. Only one of these gets both the call and the reason right.")
+    ]});
+
+  /* ---------- F ---------- */
+  S.push({code:"WORK ORDER F", title:"Pre-ship audit", time:"18 min",
+    brief:`Two defects are still open against this build and the producer wants them explained, not just patched. Write for a teammate who will have to maintain your fix.`,
+    spec:[["Open defects","2"],["Written answers","2"],["Reviewer","Prof. Kassou"]],
+    qs:[
+      mc("F1","A build lerps <code class=\"k\">transform.position</code> directly for lane changes and also calls <code class=\"k\">controller.Move()</code>. The player vibrates. What is the mechanism?",
+        ["laneDistance is smaller than the controller radius.",
+         "Two systems write the position each frame — the Lerp teleports the transform and the CharacterController corrects it straight back.",
+         "Vector3.Lerp needs Time.fixedDeltaTime rather than Time.deltaTime.",
+         "The player is missing a Rigidbody, so interpolation is undefined."],
+        1,"The fix is not a better Lerp. Ask who is allowed to write to the position."),
+      mc("F2","<code class=\"k\">DeleteTile()</code> calls <code class=\"k\">activeTiles.RemoveAt(0)</code> and nothing else. The road looks correct but the frame rate decays. Why?",
+        ["The list index drifts out of sync with the scene.",
+         "RemoveAt is O(n) and the list grows too large to shift.",
+         "Removing the entry drops only the bookkeeping reference — the GameObject stays in the scene with its meshes and colliders alive forever.",
+         "Tiles are being spawned twice per trigger."],
+        2,"Ask what a C# List reference actually owns."),
+      txt("F3",`Your teammate sets <code class="k">safeZone = ${Math.max(2,Math.round(P.tileLen*0.3))}</code> while <code class="k">tileLength</code> stays at ${P.tileLen}. Predict the exact symptom and explain the geometry that causes it. State the rule that relates safeZone to tileLength.`,
+        [["fall","drop","through","hole","void"],
+         ["delete","destroy","removed","oldest","behind"],
+         ["standing","under","beneath","still on","feet","below","underneath"],
+         ["safezone","buffer"],
+         ["tilelength","tile length","≥","greater","at least","larger"]],
+        "Work out where the player is when the delete fires, and where the surviving road begins. Compare the two.",
+        {f:"delete fires at player.z = k·L + safeZone   ·   surviving road begins at (k+1)·L"}),
+      txt("F4","Explain why <code class=\"k\">offset</code> is captured once in <code class=\"k\">Start()</code> rather than recomputed every frame, and what the camera would do if it were recomputed. Then state what the camera's X and Y are taken from and why that matters for an endless runner.",
+        [["once","start","initial","snapshot","captured","first"],
+         ["cancel","never move","stationary","frozen","same","no longer follow","zero"],
+         ["x","y"],
+         ["camera","own","its own","transform.position"],
+         ["lane","sideways","lateral","drift","side to side","horizontal"]],
+        "Two halves: the offset question, then the axis-locking question.")
+    ]});
+
+  return S;
+}
+
+/* ============================================================
+   Flatten / totals
+   ============================================================ */
+function flatten(stations){ const f=[]; stations.forEach(st=>st.qs.forEach(q=>f.push(q))); return f; }
+function totalPoints(flat){ return flat.reduce((a,q)=>a+q.pts,0); }
+
+/* ============================================================
+   State
+   ============================================================ */
+const STATE = { name:"", first:"", last:"", seed:0, P:null, stations:null, flat:null,
+                answers:{}, locked:false, ts:"" };
+
+/* ============================================================
+   Render
+   ============================================================ */
+function renderLab(){
+  const lab=document.getElementById("lab");
+  let html=`<div class="refcard">
+    <h3 style="margin:0;font-size:18px">Field reference — keep this open</h3>
+    <p class="muted" style="margin:6px 0 0">Every answer on this lab is one of these relations. Each question restates the formula it needs; this card is the whole toolkit in one place.</p>
+    <div class="refgrid">
+      <div class="refbox"><h4>Lanes</h4><p>targetX = (desiredLane − 1) × laneDistance<br>direction.x = (targetX − pos.x) × k<br>lane 0 / 1 / 2 = L / M / R</p></div>
+      <div class="refbox"><h4>Motion</h4><p>Δz = forwardSpeed × Δt<br>Update = per frame<br>FixedUpdate = fixed step</p></div>
+      <div class="refbox"><h4>Camera</h4><p>offset = camera − player (in Start)<br>newPos.z = offset.z + player.z<br>X and Y come from the camera itself</p></div>
+      <div class="refbox"><h4>Jump</h4><p>peak = jumpForce² / (2|g|)<br>airtime = 2 × jumpForce / |g|<br>jumpForce = √(2|g| × height)</p></div>
+      <div class="refbox"><h4>Tiles</h4><p>z = (index − 1) × tileLength<br>tiles = ceil(length ÷ tileLength)<br>Random.Range(0, N) → 0 … N−1</p></div>
+      <div class="refbox"><h4>Infinite road</h4><p>zSpawn += tileLength per spawn<br>threshold = zSpawn − n × tileLength<br>trigger at player.z − safeZone &gt; threshold</p></div>
+    </div></div>`;
+
+  STATE.stations.forEach(st=>{
+    html+=`<section class="station"><div class="st-head">
+      <div class="st-code">${st.code}</div><h2>${st.title}</h2><div class="st-time">≈ ${st.time}</div></div>
+      <div class="st-body"><p class="brief">${st.brief}</p>
+      <div class="spec">${st.spec.map(r=>`<div><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("")}</div>`;
+    if(st.bench) html+=`<canvas id="bench"></canvas>
+      <p class="muted noprint" style="font-family:var(--mono);font-size:11px;margin:6px 0 16px">
+      Bench — plots the arc for whatever you type into C4 against your own brief. Ungraded; it only draws what you tell it.</p>`;
+
+    st.qs.forEach(q=>{
+      html+=`<div class="q" id="q-${q.id}"><div class="q-head">
+        <div class="q-id">${q.id}</div><div class="q-text">${q.text}</div>
+        <div class="q-pts">${q.pts} pts</div></div>`;
+      if(q.f) html+=`<div class="fbar"><span class="flab">FORMULA</span><code>${esc(q.f)}</code></div>`;
+      if(q.c) html+=`<div class="fbar cv"><span class="flab">NOTE</span><code>${esc(q.c)}</code></div>`;
+
+      if(q.type==="mc"){
+        html+=`<div class="choices">`+q.choices.map((c,i)=>
+          `<label class="choice" data-c="${q.id}:${i}"><input type="radio" name="${q.id}" value="${i}">
+           <span class="k">${String.fromCharCode(65+i)}</span><span>${c}</span></label>`).join("")+`</div>`;
+      } else if(q.type==="text"){
+        html+=`<div class="ans" style="display:block"><textarea data-q="${q.id}" placeholder="Two to four sentences."></textarea>
+               <span class="print-answer"></span></div>`;
+      } else {
+        html+=`<div class="ans"><input type="number" step="any" data-q="${q.id}" placeholder="answer">
+               <span class="print-answer"></span><span class="unit">${esc(q.unit||"")}</span></div>`;
+      }
+      if(q.hint) html+=`<button class="hintbtn noprint" data-h="${q.id}">Show hint</button>
+                        <div class="hint hide" id="h-${q.id}">${q.hint}</div>`;
+      html+=`</div>`;
+    });
+    html+=`</div></section>`;
+  });
+  lab.innerHTML=html;
+
+  lab.querySelectorAll("input[type=number],textarea").forEach(el=>{
+    el.addEventListener("input",()=>{ setAnswer(el.dataset.q, el.value); });
+  });
+  lab.querySelectorAll("input[type=radio]").forEach(el=>{
+    el.addEventListener("change",()=>{
+      setAnswer(el.name, el.value);
+      lab.querySelectorAll(`[data-c^="${el.name}:"]`).forEach(l=>l.classList.remove("sel"));
+      el.closest(".choice").classList.add("sel");
+    });
+  });
+  lab.querySelectorAll("[data-h]").forEach(b=>{
+    b.addEventListener("click",()=>{ const h=document.getElementById("h-"+b.dataset.h);
+      h.classList.toggle("hide"); b.textContent = h.classList.contains("hide")?"Show hint":"Hide hint"; });
+  });
+  if(document.getElementById("bench")) initBench();
+}
+
+function setAnswer(id,val){
+  if(STATE.locked) return;
+  STATE.answers[id]=val;
+  updateProgress(); save();
+  if(id==="C4") drawBench();
+}
+function updateProgress(){
+  const done=STATE.flat.filter(q=>String(STATE.answers[q.id]==null?"":STATE.answers[q.id]).trim()!=="").length;
+  document.getElementById("chipProg").innerHTML=`<b>${done}</b> / ${STATE.flat.length} answered`;
+}
+
+/* ============================================================
+   Jump bench (ungraded instrument)
+   ============================================================ */
+function initBench(){ window.addEventListener("resize",drawBench); drawBench(); }
+function drawBench(){
+  const c=document.getElementById("bench"); if(!c) return;
+  const ctx=c.getContext("2d"); if(!ctx) return;
+  const w=c.width=c.clientWidth*2, h=c.height=460;
+  const P=STATE.P, g=Math.abs(P.grav);
+  const jf=parseNum(STATE.answers["C4"]);
+  ctx.clearRect(0,0,w,h);
+  const padL=60,padR=24,padT=26,padB=46;
+  const maxY=Math.max(P.ceiling*1.25, 1);
+  const maxT=Math.max(P.deadline*1.35, 0.5);
+  const X=t=>padL+(t/maxT)*(w-padL-padR);
+  const Y=y=>h-padB-(y/maxY)*(h-padT-padB);
+
+  ctx.font='500 19px "IBM Plex Mono",monospace';
+  // legal band between barrier and ceiling
+  ctx.fillStyle="rgba(79,224,138,.09)";
+  ctx.fillRect(padL,Y(P.ceiling),w-padL-padR,Y(P.barrier)-Y(P.ceiling));
+  [[P.barrier,"#4fe08a","clear ≥ "+P.barrier],[P.ceiling,"#ff6a35","ceiling ≤ "+P.ceiling]].forEach(([v,col,lab])=>{
+    ctx.strokeStyle=col; ctx.setLineDash([8,7]); ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(padL,Y(v)); ctx.lineTo(w-padR,Y(v)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=col; ctx.fillText(lab,padL+10,Y(v)-9);
+  });
+  ctx.strokeStyle="#ffb020"; ctx.setLineDash([6,6]); ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(X(P.deadline),padT); ctx.lineTo(X(P.deadline),h-padB); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle="#ffb020"; ctx.fillText("land by "+P.deadline+" s",X(P.deadline)+8,padT+20);
+  ctx.strokeStyle="#4a5058"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(padL,Y(0)); ctx.lineTo(w-padR,Y(0)); ctx.stroke();
+
+  ctx.fillStyle="#8d949e"; ctx.font='400 18px "IBM Plex Mono",monospace';
+  ctx.fillText("height (units)",10,padT+2);
+  ctx.fillText("time (s)",w-padR-80,h-14);
+
+  if(jf===null||jf<=0){
+    ctx.fillStyle="#8d949e"; ctx.font='400 22px "IBM Plex Mono",monospace';
+    ctx.fillText("type a jumpForce into C4 to plot its arc",padL+16,Y(maxY*0.55));
+    return;
+  }
+  const air=2*jf/g, peak=jf*jf/(2*g);
+  ctx.strokeStyle="#eceadf"; ctx.lineWidth=4; ctx.beginPath();
+  for(let i=0;i<=140;i++){
+    const t=air*i/140, y=jf*t-0.5*g*t*t;
+    const x=X(t), yy=Y(Math.max(0,y));
+    i?ctx.lineTo(x,yy):ctx.moveTo(x,yy);
+  }
+  ctx.stroke();
+  ctx.fillStyle="#ffb020"; ctx.beginPath(); ctx.arc(X(air/2),Y(peak),9,0,7); ctx.fill();
+  const okAll = peak>=P.barrier && peak<=P.ceiling && air<=P.deadline;
+  ctx.fillStyle=okAll?"#4fe08a":"#ff6a35"; ctx.font='600 22px "IBM Plex Mono",monospace';
+  ctx.fillText(`peak ${peak.toFixed(2)}   airtime ${air.toFixed(2)} s`,padL+16,padT+24);
+}
+
+/* ============================================================
+   Persistence
+   ============================================================ */
+function storeKey(){ return "mac280.er."+STATE.seed; }
+function save(){ try{ store.set(storeKey(), JSON.stringify(
+  {a:STATE.answers, l:STATE.locked, t:STATE.ts, f:STATE.first, n:STATE.last})); }catch(e){} }
+function load(){ try{ const raw=store.get(storeKey()); if(!raw) return;
+  const o=JSON.parse(raw); STATE.answers=o.a||{}; STATE.locked=!!o.l; STATE.ts=o.t||""; }catch(e){} }
+function restoreInputs(){
+  STATE.flat.forEach(q=>{
+    const v=STATE.answers[q.id]; if(v==null||v==="") return;
+    if(q.type==="mc"){ const r=document.querySelector(`input[name="${q.id}"][value="${v}"]`);
+      if(r){ r.checked=true; r.closest(".choice").classList.add("sel"); } }
+    else { const el=document.querySelector(`[data-q="${q.id}"]`); if(el) el.value=v; }
+  });
+  updateProgress();
+  if(STATE.locked) applyLock(true);
+  drawBench();
+}
+
+/* ============================================================
+   Grading — pure function of (params, answers)
+   ============================================================ */
+function gradeOne(q,raw){
+  const val = raw==null?"":String(raw);
+  if(q.type==="num"){
+    const v=parseNum(val);
+    if(v===null) return {earned:0,correct:false,shown:val||"—",expect:fmt(q.answer)+" "+(q.unit||"")};
+    const tol=Math.max(Math.abs(q.answer)*(q.tol||CONFIG.TOL), 1e-6);
+    const ok=Math.abs(v-q.answer)<=tol;
+    return {earned:ok?q.pts:0,correct:ok,shown:val,expect:fmt(q.answer)+" "+(q.unit||"")};
+  }
+  if(q.type==="range"){
+    const v=parseNum(val);
+    if(v===null) return {earned:0,correct:false,shown:val||"—",expect:fmt(q.lo,2)+" – "+fmt(q.hi,2)+" "+(q.unit||"")};
+    const ok = v>=q.lo-1e-9 && v<=q.hi+1e-9;
+    return {earned:ok?q.pts:0,correct:ok,shown:val,expect:fmt(q.lo,2)+" – "+fmt(q.hi,2)+" "+(q.unit||"")};
+  }
+  if(q.type==="mc"){
+    const ok=String(val)===String(q.correct);
+    return {earned:ok?q.pts:0,correct:ok,
+      shown: val===""?"—":String.fromCharCode(65+Number(val)),
+      expect:String.fromCharCode(65+q.correct)};
+  }
+  const t=norm(val);
+  let hits=0; q.keywords.forEach(gp=>{ if(gp.some(k=>t.includes(k))) hits++; });
+  const words=t.split(" ").filter(Boolean).length;
+  if(words<12) return {earned:0,correct:false,shown:val||"—",
+    expect:"too short ("+words+" words) — needs a real explanation",isText:true};
+  const per=q.pts/q.keywords.length;
+  const earned=Math.min(q.pts, Math.round(hits*per*10)/10);
+  return {earned,correct:earned>=q.pts*0.75,shown:val,
+    expect:hits+" / "+q.keywords.length+" required ideas present",isText:true};
+}
+function gradeAll(flat,answers){
+  const rows=[]; let earned=0,total=0;
+  flat.forEach(q=>{ const r=gradeOne(q,answers[q.id]);
+    rows.push(Object.assign({id:q.id,pts:q.pts},r)); earned+=r.earned; total+=q.pts; });
+  earned=Math.round(earned*10)/10;
+  return {rows,earned,total,pct: total? Math.round(earned/total*1000)/10 : 0};
+}
+
+/* ============================================================
+   Payload
+   ============================================================ */
+function makePayload(){
+  const obj={v:1,n:STATE.name,f:STATE.first,l:STATE.last,t:STATE.ts,a:{}};
+  STATE.flat.forEach(q=>{ obj.a[q.id]= STATE.answers[q.id]==null?"":String(STATE.answers[q.id]); });
+  const body=b64e(JSON.stringify(obj));
+  const chk=hashStr(body+CONFIG.SALT).toString(36).toUpperCase();
+  return CONFIG.TAG+"::"+chk+"::"+body;
+}
+function readPayload(code){
+  const parts=String(code).trim().split("::");
+  if(parts.length!==3 || parts[0]!==CONFIG.TAG) throw new Error("That is not a MAC280 Endless Runner submission code.");
+  const chk=hashStr(parts[2]+CONFIG.SALT).toString(36).toUpperCase();
+  if(chk!==parts[1]) throw new Error("Checksum mismatch — the code was edited or truncated in transit.");
+  return JSON.parse(b64d(parts[2]));
+}
+function shortCode(payload){
+  const h=hashStr(payload).toString(36).toUpperCase().padStart(7,"0");
+  return "K280-"+h.slice(0,4)+"-"+h.slice(4,7);
+}
+function seedFor(first,last){ return hashStr(norm(first+" "+last)+"|"+CONFIG.SALT); }
+
+/* ============================================================
+   Flow
+   ============================================================ */
+function startLab(){
+  const f=document.getElementById("sFirst").value.trim();
+  const l=document.getElementById("sLast").value.trim();
+  if(f.length<2 || l.length<2){ toast("Enter both your first and last name"); document.getElementById("sFirst").focus(); return; }
+  STATE.first=f; STATE.last=l; STATE.name=l+", "+f;
+  STATE.seed=seedFor(f,l);
+  STATE.P=buildParams(STATE.seed);
+  STATE.stations=buildLab(STATE.P);
+  STATE.flat=flatten(STATE.stations);
+  document.getElementById("chipPts").innerHTML=`<b>${totalPoints(STATE.flat)}</b> pts`;
+  document.getElementById("chipSet").innerHTML=`set <b>#${STATE.seed.toString(36).toUpperCase()}</b>`;
+  load(); renderLab(); restoreInputs();
+  document.getElementById("gate").classList.add("hide");
+  document.getElementById("submitCard").classList.remove("hide");
+  document.getElementById("printHead").innerHTML=
+    `<div class="spec" style="margin:18px 0 0">
+      <div><span>Student</span><span>${esc(STATE.name)}</span></div>
+      <div><span>Parameter set</span><span>#${STATE.seed.toString(36).toUpperCase()}</span></div>
+      <div><span>Lab</span><span>Road Crew Commissioning</span></div>
+      <div><span>Points</span><span>${totalPoints(STATE.flat)}</span></div>
+    </div>`;
+  toast("Parameter set #"+STATE.seed.toString(36).toUpperCase()+" drawn");
+}
+
+function applyLock(silent){
+  STATE.locked=true;
+  document.getElementById("lab").classList.add("locked");
+  document.querySelectorAll("#lab input,#lab textarea").forEach(el=>el.setAttribute("disabled","disabled"));
+  document.querySelectorAll("#lab .ans").forEach(a=>{
+    const src=a.querySelector("input,textarea"), pa=a.querySelector(".print-answer");
+    if(src&&pa) pa.textContent=src.value||"—";
+  });
+  document.getElementById("btnLock").disabled=true;
+  const payload=makePayload();
+  document.getElementById("lockOut").innerHTML=
+    `<div class="banner">SUBMISSION LOCKED · ${esc(STATE.ts)} · RECEIPT ${shortCode(payload)}<br>
+      Score withheld until your instructor releases it.</div>
+     <label class="muted" style="display:block;margin-bottom:6px;font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase">Submission code — paste this into Brightspace</label>
+     <div class="payload" id="payloadBox">${esc(payload)}</div>`;
+  save();
+  if(!silent) document.getElementById("submitCard").scrollIntoView({behavior:"smooth"});
+}
+function lockAnswers(){
+  const blanks=STATE.flat.filter(q=>String(STATE.answers[q.id]==null?"":STATE.answers[q.id]).trim()==="").length;
+  const msg=blanks? `${blanks} question${blanks>1?"s are":" is"} still blank. Lock anyway? Blanks score zero.`
+                  : "Lock your answers? This cannot be undone in this browser.";
+  if(!confirm(msg)) return;
+  STATE.ts=new Date().toLocaleString();
+  applyLock(false);
+}
+
+/* ============================================================
+   Instructor
+   ============================================================ */
+function renderReport(who,result,answersObj,flat){
+  const seed=seedFor(who.f||"",who.l||"");
+  const letter=result.pct>=90?"A":result.pct>=80?"B":result.pct>=70?"C":result.pct>=60?"D":"F";
+  const rows=result.rows.map(r=>{
+    const cls=r.correct?"ok":"no";
+    const shown=r.isText? esc(String(r.shown).slice(0,700)) : esc(r.shown);
+    return `<tr><td>${r.id}</td><td class="${cls}">${r.correct?"✓":"✗"}</td>
+      <td>${shown}</td><td>${esc(r.expect)}</td><td>${r.earned} / ${r.pts}</td></tr>`;
+  }).join("");
+  document.getElementById("report").innerHTML=`
+    <div class="card" style="margin-top:20px">
+      <h3 style="margin:0 0 10px;font-size:19px">Graded report</h3>
+      <div class="spec">
+        <div><span>Student</span><span>${esc(who.n||"—")}</span></div>
+        <div><span>Submitted</span><span>${esc(who.t||"—")}</span></div>
+        <div><span>Parameter set</span><span>#${seed.toString(36).toUpperCase()}</span></div>
+        <div><span>Receipt</span><span>${esc(who._receipt||"—")}</span></div>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:20px;margin:18px 0 4px;flex-wrap:wrap">
+        <div class="score-big">${result.earned}<span style="font-size:22px;color:var(--dim)"> / ${result.total}</span></div>
+        <div style="font-family:var(--display);font-size:26px;font-weight:600">${result.pct}% · ${letter}</div>
+      </div>
+      <table class="grade-tbl"><thead><tr><th>Q</th><th></th><th>Answered</th><th>Expected</th><th>Score</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    </div>`;
+}
+function gradeFromCode(){
+  const msg=document.getElementById("consoleMsg");
+  if(document.getElementById("pcode").value.trim().toLowerCase()!==CONFIG.PASSCODE){
+    msg.innerHTML=`<span class="no">Passcode not recognized.</span>`; return; }
+  let obj, code=document.getElementById("payIn").value;
+  try{ obj=readPayload(code); }
+  catch(e){ msg.innerHTML=`<span class="no">${esc(e.message)}</span>`; return; }
+  const seed=seedFor(obj.f||"",obj.l||"");
+  const flat=flatten(buildLab(buildParams(seed)));
+  const result=gradeAll(flat,obj.a||{});
+  obj._receipt=shortCode(String(code).trim());
+  msg.innerHTML=`<span class="ok">Graded ${esc(obj.n)} — ${result.earned} / ${result.total} (${result.pct}%).</span>`;
+  window._lastGrade={who:obj,result:result};
+  renderReport(obj,result,obj.a,flat);
+}
+function revealOpenKey(){
+  const msg=document.getElementById("consoleMsg");
+  if(document.getElementById("pcode").value.trim().toLowerCase()!==CONFIG.PASSCODE){
+    msg.innerHTML=`<span class="no">Passcode not recognized.</span>`; return; }
+  if(!STATE.flat){ msg.innerHTML=`<span class="no">Draw a parameter set first — enter any name in Step 1.</span>`; return; }
+  const key={}; STATE.flat.forEach(q=>{ key[q.id]= q.type==="mc"? String(q.correct)
+    : q.type==="range"? String((q.lo+q.hi)/2) : q.type==="text"? "" : String(q.answer); });
+  const result=gradeAll(STATE.flat,key);
+  msg.innerHTML=`<span class="ok">Key for set #${STATE.seed.toString(36).toUpperCase()} — objective items total ${result.earned} / ${result.total}. Written items must be read by hand.</span>`;
+  renderReport({n:STATE.name+" (KEY)",t:"—",f:STATE.first,l:STATE.last},result,key,STATE.flat);
+}
+
+/* ============================================================
+   Wiring
+   ============================================================ */
+document.getElementById("btnStart").addEventListener("click",startLab);
+["sFirst","sLast"].forEach(id=>document.getElementById(id).addEventListener("keydown",e=>{ if(e.key==="Enter") startLab(); }));
+document.getElementById("btnLock").addEventListener("click",lockAnswers);
+document.getElementById("btnPdf").addEventListener("click",()=>window.print());
+document.getElementById("btnPdfTop").addEventListener("click",()=>window.print());
+document.getElementById("btnCopy").addEventListener("click",()=>{
+  const box=document.getElementById("payloadBox");
+  if(!box){ toast("Lock your answers first"); return; }
+  navigator.clipboard?.writeText(box.textContent).then(()=>toast("Submission code copied"),
+    ()=>toast("Select the code and copy it manually"));
+});
+document.getElementById("btnInstr").addEventListener("click",()=>{
+  const c=document.getElementById("console"); c.classList.toggle("hide");
+  if(!c.classList.contains("hide")) c.scrollIntoView({behavior:"smooth"});
+});
+document.getElementById("btnCloseConsole").addEventListener("click",()=>document.getElementById("console").classList.add("hide"));
+document.getElementById("btnGradeCode").addEventListener("click",gradeFromCode);
+document.getElementById("btnRevealKey").addEventListener("click",revealOpenKey);
+document.getElementById("btnCsv").addEventListener("click",()=>{
+  const g=window._lastGrade;
+  if(!g){ toast("Grade a submission first"); return; }
+  const head=["name","set","score","total","percent","submitted"].join(",");
+  const row=[g.who.n, seedFor(g.who.f||"",g.who.l||"").toString(36).toUpperCase(),
+             g.result.earned, g.result.total, g.result.pct, g.who.t||""]
+            .map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",");
+  const b=new Blob([head+"\n"+row],{type:"text/csv"}), u=URL.createObjectURL(b);
+  const a=document.createElement("a"); a.href=u; a.download="MAC280_row.csv";
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(u); a.remove();},400);
+  toast("Roster row exported");
+});
+document.getElementById("fStamp").textContent=CONFIG.TITLE+" · "+new Date().getFullYear();
+</script>
+</body>
+</html>
