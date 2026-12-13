@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unity Bird GameObject Tutorial | MAC280</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#12203A; --ink:#1B2A47; --soft:#4A5A75; --paper:#F4F7FB; --card:#FFFFFF; --line:#D9E3EE;
+  --yellow:#FFC93C; --yellow-soft:#FFF3CC; --blue:#1E6FB8; --blue-soft:#E3F0FB; --green:#2E7D3A; --green-soft:#E3F4E5; --orange:#B4530A;
+  --u-bg:#282828; --u-panel:#383838; --u-head:#2D2D2D; --u-line:#1F1F1F; --u-text:#D6D6D6; --u-dim:#9A9A9A; --u-sel:#2C5D87; --u-field:#2A2A2A;
+  --display:'Fredoka','Trebuchet MS',sans-serif; --body:'Nunito Sans',Arial,sans-serif; --mono:'JetBrains Mono','Courier New',monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--paper);line-height:1.5;font-size:17px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* ---------- header ---------- */
+.top{background:var(--navy);color:#F6F9FC}
+.top-in{max-width:1360px;margin:0 auto;padding:28px 24px 22px;display:flex;gap:22px;align-items:center}
+.top img{width:92px;height:69px;flex:none;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.badge{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow);margin:0 0 4px}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0}
+.sub{margin:8px 0 0;color:#B9C8DD;font-size:17px;max-width:60ch}
+.meta{margin-left:auto;text-align:right;font-size:14px;color:#B9C8DD;white-space:nowrap}
+.meta b{display:block;font-family:var(--display);font-size:30px;color:#fff;line-height:1}
+
+@media (max-width:720px){.top-in{flex-wrap:wrap;gap:14px}.top img{width:64px;height:48px}.top-in>div:nth-child(2){flex:1 1 200px;min-width:0}.meta{margin-left:0;text-align:left;white-space:normal;width:100%}.meta b{display:inline;font-size:22px;margin-right:8px}.poster .play{width:52px;height:52px;margin-bottom:8px}.poster .play::before{border-left-width:17px;border-top-width:11px;border-bottom-width:11px}.poster strong{font-size:17px}.wrap{padding:18px 14px 40px}}
+.mbar{overflow:hidden}
+/* ---------- step rail ---------- */
+.rail{position:sticky;top:0;z-index:30;background:rgba(244,247,251,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.rail-in{max-width:1360px;margin:0 auto;padding:10px 24px;display:flex;gap:8px;overflow-x:auto}
+.pip{flex:1 0 auto;min-width:132px;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+.pip .n{width:30px;height:30px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-family:var(--display);font-weight:600;display:grid;place-items:center;flex:none}
+.pip .t{font-size:14px;font-weight:700;line-height:1.2}
+.pip.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}
+.pip.on .n{background:var(--navy);color:#fff}
+.pip.done .n{background:var(--green);color:#fff}
+.bar{height:5px;background:var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),#6CC06F);transition:width .4s}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1360px;margin:0 auto;padding:26px 24px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:28px;align-items:start}
+@media (max-width:1100px){.wrap{grid-template-columns:1fr}}
+.lesson{min-width:0}
+.kicker{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:0}
+h2{font-family:var(--display);font-weight:600;font-size:clamp(26px,3vw,36px);line-height:1.1;margin:4px 0 6px;color:var(--navy)}
+.lede{font-size:19px;color:var(--soft);margin:0 0 18px}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:0 0 16px}
+.blk h3{font-family:var(--display);font-weight:600;font-size:19px;margin:0 0 10px;color:var(--navy);display:flex;gap:10px;align-items:center}
+.tag{font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--blue-soft);color:var(--blue)}
+.tag.do{background:var(--green-soft);color:var(--green)} .tag.watch{background:#FBE9DC;color:var(--orange)} .tag.check{background:#EFE6F8;color:#6B3FA0} .tag.try{background:var(--yellow-soft);color:#7A5200}
+.blk p{margin:0}
+.dos{margin:0;padding:0;list-style:none;counter-reset:d;display:grid;gap:10px}
+.dos li{counter-increment:d;display:flex;gap:12px;align-items:flex-start}
+.dos li::before{content:counter(d);flex:none;width:28px;height:28px;border-radius:50%;background:var(--yellow);font-family:var(--display);font-weight:600;display:grid;place-items:center;font-size:15px;color:var(--navy)}
+kbd,.ui{font-family:var(--mono);font-size:.84em;background:#EEF3F9;border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.tip{background:var(--yellow-soft);border-left:6px solid var(--yellow);border-radius:10px;padding:12px 16px;margin:0 0 16px}
+.tip b{font-size:12px;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:2px}
+
+/* ---------- videos ---------- */
+.vids{display:grid;gap:14px}
+.vid figure{margin:0}
+.frame{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--navy)}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.poster{position:absolute;inset:0;width:100%;height:100%;border:0;color:#fff;display:grid;place-items:center;text-align:center;padding:20px;
+  background:radial-gradient(circle at 30% 20%,#27467A 0,#12203A 70%)}
+.poster .play{width:76px;height:76px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;margin:0 auto 12px;transition:transform .15s}
+.poster:hover .play{transform:scale(1.08)}
+.poster .play::before{content:"";border-left:24px solid var(--navy);border-top:15px solid transparent;border-bottom:15px solid transparent;margin-left:6px}
+.poster strong{font-family:var(--display);font-weight:600;font-size:21px;display:block}
+.poster span{font-size:14px;color:#B9C8DD}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px;display:flex;justify-content:space-between;gap:12px}
+figcaption button{border:0;background:none;color:var(--blue);font-weight:700;font-size:14px;padding:0}
+details.tr{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+details.tr summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--soft)}
+details.tr p{margin-top:8px;font-style:italic;color:var(--soft)}
+
+/* ---------- quiz ---------- */
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{text-align:left;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.opt:hover{border-color:var(--blue)}
+.opt.right{background:var(--green-soft);border-color:var(--green);font-weight:700}
+.opt.wrong{background:#FCE9E6;border-color:#C2412D}
+.why{margin-top:10px;font-size:15px;color:var(--soft);min-height:1.4em}
+
+/* ---------- nav ---------- */
+.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+.btn{border:0;border-radius:12px;padding:12px 20px;font-weight:800;background:var(--navy);color:#fff}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn:disabled{opacity:.35;cursor:default}
+.nav small{color:var(--soft)}
+
+/* ---------- practice editor ---------- */
+.practice{position:sticky;top:76px;min-width:0}
+@media (max-width:1100px){.practice{position:static}}
+.task{background:var(--navy);color:#fff;border-radius:16px 16px 0 0;padding:14px 18px;display:flex;gap:14px;align-items:center}
+.task .tx{flex:1;min-width:0}
+.task .tx b{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow);display:block}
+.task .tx span{font-size:16px;font-weight:600}
+.task .ok{flex:none;font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.12)}
+.task.done{background:var(--green)} .task.done .ok{background:#fff;color:var(--green)} .task.done .tx b{color:#DFF5E1}
+.unity{background:var(--u-bg);color:var(--u-text);font:13px/1.3 system-ui,-apple-system,'Segoe UI',Arial,sans-serif;user-select:none;position:relative;border-radius:0 0 16px 16px;overflow:hidden;
+  display:grid;grid-template-columns:168px minmax(0,1fr) 218px;grid-template-rows:28px 356px 112px 26px;gap:2px}
+@media (max-width:640px){.unity{grid-template-columns:128px minmax(0,1fr);grid-template-rows:28px 260px 280px 112px 26px}.insp{grid-column:1/3}}
+.mbar{grid-column:1/-1;background:var(--u-head);display:flex;align-items:stretch;padding:0 4px}
+.mbar button{background:none;border:0;color:var(--u-text);padding:0 9px;font-size:13px}
+.mbar button:hover,.mbar button.open{background:#4A4A4A}
+.pan{background:var(--u-panel);min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ph{background:var(--u-head);padding:5px 8px;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex:none}
+.ph button{background:#4A4A4A;border:0;color:var(--u-text);border-radius:3px;width:22px;height:18px;line-height:1;padding:0}
+.rows{padding:4px 0;flex:1;overflow:auto}
+.row{padding:3px 8px 3px 22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default;border:0;background:none;color:inherit;display:block;width:100%;text-align:left;font-size:13px}
+.row.scene{padding-left:8px;color:var(--u-dim)}
+.row.sel{background:var(--u-sel);color:#fff}
+.view .tabs{display:flex;background:var(--u-head);flex:none}
+.view .tabs button{background:none;border:0;color:var(--u-dim);padding:5px 12px;font-size:12px;font-weight:600}
+.view .tabs button.on{background:var(--u-panel);color:#fff}
+.view .tools{flex:none;padding:4px 8px;background:#333;display:flex;gap:8px;align-items:center;font-size:12px;min-height:28px}
+.view select{background:var(--u-field);color:var(--u-text);border:1px solid #555;border-radius:3px;font-size:12px;padding:2px 4px}
+.stagewrap{flex:1;display:grid;place-items:center;background:#1E1E1E;min-height:0;padding:6px}
+.stage{position:relative;overflow:hidden;width:100%;height:100%;display:grid;place-items:center}
+.stage.scene{background:#3A3A3A;background-image:linear-gradient(#444 1px,transparent 1px),linear-gradient(90deg,#444 1px,transparent 1px);background-size:28px 28px}
+.stage.game{background:#314D79}
+.stage.fixed{aspect-ratio:16/9;height:auto;max-height:100%;outline:1px solid #777}
+.stage .cam{position:absolute;inset:14% 10%;border:1px solid rgba(255,255,255,.55);pointer-events:none}
+.stage .res{position:absolute;right:6px;bottom:4px;font-size:11px;color:rgba(255,255,255,.75)}
+.stage img{width:230px;max-width:none;flex:none;transition:transform .15s}
+.gizmo{position:relative;width:70px;height:70px}
+.gizmo::before{content:"";position:absolute;left:8px;bottom:8px;width:54px;height:3px;background:#E0483F}
+.gizmo::after{content:"";position:absolute;left:8px;bottom:8px;width:3px;height:54px;background:#7BC043}
+.gizmo i{position:absolute;left:3px;bottom:3px;width:13px;height:13px;background:#4D8FE6;border-radius:2px}
+.ghost-note{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:#C9C9C9}
+.insp .body{flex:1;overflow:auto;padding:6px 8px}
+.insp .empty{color:var(--u-dim);padding:18px 6px;text-align:center}
+.nm{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.nm input{flex:1;min-width:0;background:var(--u-field);border:1px solid #555;color:#fff;border-radius:3px;padding:3px 6px;font-size:13px}
+.comp{border-top:1px solid var(--u-line);padding:6px 0}
+.comp>b{display:block;font-size:12px;margin-bottom:4px;color:#fff}
+.f{display:grid;grid-template-columns:58px 1fr;gap:4px;align-items:center;margin:2px 0;font-size:12px;color:var(--u-dim)}
+.f .v{display:flex;gap:3px;min-width:0}
+.f input[type=number]{width:100%;min-width:0;background:var(--u-field);border:1px solid #555;color:#fff;border-radius:3px;padding:2px 3px;font-size:12px}
+.f span.n{flex:1;background:var(--u-field);border:1px solid #444;border-radius:3px;padding:2px 4px;color:#BDBDBD;min-width:0;overflow:hidden}
+.f input[type=range]{width:100%}
+.slot{flex:1;min-width:0;background:var(--u-field);border:1px dashed #777;border-radius:3px;padding:3px 6px;color:#BDBDBD;text-align:left;font-size:12px;display:flex;gap:6px;align-items:center}
+.slot.full{border-style:solid;color:#fff}
+.slot.over{border-color:var(--yellow);background:#4A4226}
+.slot img{width:22px;height:16px}
+.addc{display:block;margin:8px auto 2px;background:#585858;border:1px solid #6A6A6A;color:#fff;border-radius:3px;padding:4px 18px;font-size:12px}
+.pop{position:absolute;z-index:8;background:#3F3F3F;border:1px solid #111;box-shadow:0 8px 22px rgba(0,0,0,.5);border-radius:4px;min-width:170px;padding:4px 0}
+.pop button{display:block;width:100%;background:none;border:0;color:var(--u-text);text-align:left;padding:5px 12px;font-size:13px}
+.pop button:hover:not(:disabled){background:var(--u-sel);color:#fff}
+.pop button:disabled{color:#777;cursor:default}
+.pop input{width:calc(100% - 12px);margin:4px 6px;background:var(--u-field);border:1px solid #555;color:#fff;border-radius:3px;padding:3px 6px;font-size:13px}
+.pop .cap{padding:4px 12px;font-size:11px;color:var(--u-dim);text-transform:uppercase;letter-spacing:.08em}
+.proj{grid-column:1/-1}
+.assets{display:flex;gap:14px;padding:8px 12px;align-items:flex-start;flex:1}
+.asset{width:64px;text-align:center;font-size:11px;background:none;border:1px solid transparent;border-radius:4px;color:var(--u-text);padding:4px 2px}
+.asset .ic{height:40px;display:grid;place-items:center}
+.asset .folder{width:38px;height:28px;background:#C9A24A;border-radius:3px 6px 4px 4px;position:relative}
+.asset .folder::before{content:"";position:absolute;left:0;top:-5px;width:16px;height:7px;background:#C9A24A;border-radius:3px 3px 0 0}
+.asset img{width:46px;height:34px}
+.asset.pick{border-color:var(--yellow);background:#4A4226}
+.status{grid-column:1/-1;background:var(--u-head);padding:5px 10px;font-size:12px;color:#C9C9C9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlg{position:absolute;inset:0;z-index:9;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.dlg .box{background:#F3F3F3;color:#222;border-radius:8px;width:min(320px,90%);padding:14px;font-size:13px}
+.dlg .file{display:flex;gap:10px;align-items:center;width:100%;border:1px solid #BBB;background:#fff;border-radius:6px;padding:8px;margin:10px 0;text-align:left}
+.dlg .file.pick{border-color:#1E6FB8;background:#E3F0FB}
+.dlg .file img{width:40px;height:30px}
+.dlg .acts{display:flex;justify-content:flex-end;gap:8px}
+.dlg .acts button{border-radius:5px;border:1px solid #AAA;background:#fff;padding:5px 14px}
+.dlg .acts .go{background:#1E6FB8;color:#fff;border-color:#1E6FB8}
+.pulse{animation:pulse 1s ease-in-out 3;outline:3px solid var(--yellow)!important;outline-offset:1px}
+@keyframes pulse{50%{outline-color:transparent}}
+.helpers{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.helpers button{border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:14px;border-radius:10px;padding:8px 12px}
+.hintline{margin:8px 2px 0;font-size:15px;color:var(--soft);min-height:1.5em}
+
+/* ---------- finish ---------- */
+.finish{display:none;background:var(--green-soft);border:2px solid var(--green);border-radius:16px;padding:20px;margin:0 0 16px}
+.finish.on{display:block}
+.finish h3{font-family:var(--display);font-size:26px;margin:0 0 6px;color:var(--green)}
+.finish ol{margin:10px 0 0;padding-left:22px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:0 24px 40px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <img src="data:image/png;base64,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" alt="">
+    <div>
+      <p class="badge">MAC280 • Prof. Khalid Kassou</p>
+      <h1>Bird GameObject Setup</h1>
+      <p class="sub">Read the idea, watch the short clip, then do it yourself in the practice editor. Seven small steps from an empty scene to a bird on screen.</p>
+    </div>
+    <div class="meta"><b><span id="count">0</span>/7</b>steps done • about 15 min</div>
+  </div>
+</header>
+
+<div class="rail">
+  <nav class="rail-in" id="rail" aria-label="Tutorial steps"></nav>
+  <div class="bar"><i id="bar"></i></div>
+</div>
+
+<div class="wrap">
+  <main class="lesson" id="lesson"></main>
+
+  <aside class="practice" aria-label="Practice editor">
+    <div class="task" id="task">
+      <div class="tx"><b>Your turn</b><span id="taskText"></span></div>
+      <div class="ok" id="taskOk">Not done yet</div>
+    </div>
+    <div class="unity" id="unity"></div>
+    <p class="hintline" id="hintline" aria-live="polite"></p>
+    <div class="helpers">
+      <button id="bHint">Show me where to click</button>
+      <button id="bCatch">Catch me up to this step</button>
+      <button id="bReset">Reset the editor</button>
+    </div>
+  </aside>
+</div>
+
+<footer>Unity Bird GameObject Tutorial • MAC280 • Prof. Khalid Kassou<br>Keys: ← → change step • 1–7 jump to a step. The practice editor is a simplified model of Unity, not the real thing.</footer>
+
+<script>
+const BIRD = "data:image/png;base64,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";
+const V = [
+ "https://www.youtube.com/embed/LT3MkMJz7Wg?si=xIg6JkZBeiTLIe8E&clip=UgkxUwZCE-w7elvVImT_s7S-nIr_Q6OiCC3l&clipt=EN53GM2XAw",
+ "https://www.youtube.com/embed/LT3MkMJz7Wg?si=l6M7Up8jcq6XXWSW&clip=UgkxKRrYreIgzZ5XtvV6JMWvHMZuQd9ExRhJ&clipt=EO2gBBjUgQU",
+ "https://www.youtube.com/embed/LT3MkMJz7Wg?si=AlzKOimdaw6Zbo7c&clip=UgkxcjLixZTW-RJD8PRoPK7vJOZtRC8AdwEN&clipt=EKaJBRjznQY",
+ "https://www.youtube.com/embed/LT3MkMJz7Wg?si=42iPcexkU6_Ct-rZ&clip=UgkxnZFx0n_R-All4IDebyUXX-DTbeAXhEoQ&clipt=EMruCxjXpQ4",
+ "https://www.youtube.com/embed/LT3MkMJz7Wg?si=ZVijtRHX47vr2wQc&clip=Ugkxt3TYaviW84RySBF1aXe0cDV9jqp2ReIW&clipt=EKuZCRid1Qs",
+ "https://www.youtube.com/embed/LT3MkMJz7Wg?si=x23Xz8DRz6LGeFIA&clip=Ugkx4w5Rkd3cYhiSfozTHoLaMVfYWLTMfR89&clipt=EL6nDhjrvxE",
+ "https://www.youtube.com/embed/LT3MkMJz7Wg?si=kumOVpLl1Vkqc_Rg&clip=Ugkxb7VF2wQqSxjYTkYJt_fpVURKnzJ_mfcZ&clipt=EOvNERjblhM",
+ "https://www.youtube.com/embed/LT3MkMJz7Wg?si=ueKP4mqUcS6o3yvh&clip=Ugkx2bEZOrTd02kqddqm7PN8Tnqy77eUw3Ia&clipt=ENGWExiZ9hU",
+ "https://www.youtube.com/embed/LT3MkMJz7Wg?si=V_JdH50u6GDSwz8u&clip=UgkxjwwKR4KLfgH8-jd-HNvJRVEzCku3mWha&clipt=EJaiHBiyth4",
+ "https://www.youtube.com/embed/NrjGzID_ZMI"
+];   // the original video embed addresses, in page order
+
+/* ------------------------------------------------------------------ lesson content */
+const STEPS = [
+ { title:"Understanding GameObjects", short:"What is a GameObject?", lede:"The foundation of everything in Unity.",
+   idea:"A GameObject is like an <b>empty container</b>. It has a position, a rotation and a scale, but it is invisible until you add components to it. Think of an empty box that can hold anything you want.",
+   dos:["Look at the <span class='ui'>Hierarchy</span> panel. Every line in it is a GameObject.","Click <span class='ui'>Main Camera</span>.","In the <span class='ui'>Inspector</span>, find its <span class='ui'>Transform</span>: Position, Rotation, Scale. Every GameObject has one."],
+   vids:[{v:0,title:"What is a GameObject?",cap:"Fig 1: What is GameObject"}],
+   tr:"What is actually a GameObject? An empty GameObject is an invisible container with properties like position, rotation, and scale.",
+   tip:"Think of GameObjects as empty boxes. They need components (like SpriteRenderer) to become visible or functional in your game.",
+   task:"Click Main Camera in the Hierarchy and find its Transform in the Inspector.",
+   done:s=>s.sel==="cam", hint:s=>["row-cam","Click Main Camera in the Hierarchy panel on the left."],
+   quiz:{q:"You create an empty GameObject and press Play. What do you see in the Game view?",o:["Nothing. It only has a Transform, so it is invisible.","A white square.","A bird.","An error message."],a:0,why:"An empty GameObject has a place in the world but nothing that draws it."} },
+
+ { title:"Creating an Empty GameObject", short:"Create it", lede:"Two ways to make your first object. Both give the same result.",
+   idea:"You can create an empty GameObject by right-clicking in the Hierarchy panel, or from the menu bar at the top. Use whichever you find faster.",
+   dos:["<b>Method A:</b> right-click an empty area of the <span class='ui'>Hierarchy</span> → <span class='ui'>Create Empty</span>.","<b>Method B:</b> top menu <span class='ui'>GameObject</span> → <span class='ui'>Create Empty</span>.","A new line called <span class='ui'>GameObject</span> appears in the Hierarchy."],
+   vids:[{v:1,title:"Method A: right-click in the Hierarchy",cap:"Fig 2a: Creating GameObject via right-click in Hierarchy"},{v:2,title:"Method B: the top menu bar",cap:"Fig 2b: Creating GameObject via top menu bar"}],
+   tr:"We're going to right-click on the Hierarchy panel and create an empty GameObject. You have two ways: right-click → Create Empty, or GameObject menu → Create Empty.",
+   tip:"Keyboard shortcut for the same thing: Ctrl+Shift+N on Windows, Cmd+Shift+N on Mac.",
+   task:"Create an empty GameObject. Right-click in the Hierarchy, or use the GameObject menu.",
+   done:s=>s.created, hint:s=>["hier","Right-click inside the Hierarchy panel (or press its + button), then choose Create Empty. The GameObject menu at the top works too."],
+   quiz:{q:"Which of these creates an empty GameObject?",o:["Assets → Import New Asset","Right-click in the Hierarchy → Create Empty","Inspector → Add Component","Clicking the Game tab"],a:1,why:"Create Empty lives in the Hierarchy’s right-click menu and in the GameObject menu."} },
+
+ { title:"Naming and Importing Assets", short:"Name and import", lede:"Keep your project organized from the first object.",
+   idea:"Rename the new GameObject to <b>Bird</b> so you can always find it. Then bring your bird picture into Unity. Clear names and tidy folders matter more and more as a project grows.",
+   dos:["Click the new <span class='ui'>GameObject</span> in the Hierarchy.","At the top of the Inspector, type <span class='ui'>Bird</span> in the name box and press <kbd>Enter</kbd>.","Top menu <span class='ui'>Assets</span> → <span class='ui'>Import New Asset…</span>, pick your bird image, click <span class='ui'>Import</span>.","The picture now shows in the <span class='ui'>Project</span> panel."],
+   vids:[{v:3,title:"Rename the GameObject",cap:"Fig 3a: Renaming the GameObject to \"Bird\""},{v:4,title:"Import the bird picture",cap:"Fig 3b: Importing the bird sprite asset"}],
+   tr:"I'm going to name my GameObject 'Bird'. I saved the bird image on my computer. Go to Assets → Import New Asset, select the bird image, and import it.",
+   tip:"Even faster: drag the image file from your desktop straight into the Project panel.",
+   task:"Rename the object to Bird, then import bird.png with Assets → Import New Asset.",
+   done:s=>s.created&&s.name.trim().toLowerCase()==="bird"&&s.imported,
+   hint:s=>!s.created?["bCatch","Create the GameObject first (Step 2), or press Catch me up."]:s.name.trim().toLowerCase()!=="bird"?(s.sel!=="obj"?["row-obj","Click your GameObject in the Hierarchy to select it."]:["nm","Type Bird in the name box at the top of the Inspector, then press Enter."]):["m-assets","Open the Assets menu and choose Import New Asset…"],
+   quiz:{q:"After you import an image, where does it appear?",o:["In the Hierarchy","In the Game view","In the Project panel","Nowhere until you press Play"],a:2,why:"The Project panel lists every file in your game. The Hierarchy only lists objects placed in the scene."} },
+
+ { title:"Adding SpriteRenderer", short:"Add SpriteRenderer", lede:"The component that makes a GameObject visible.",
+   idea:"A <b>SpriteRenderer</b> is the component that draws a picture on screen. Without it your bird stays invisible, even though the image is sitting ready in the Project panel.",
+   dos:["Select <span class='ui'>Bird</span> in the Hierarchy.","In the Inspector, click <span class='ui'>Add Component</span>.","Open <span class='ui'>Rendering</span> → <span class='ui'>Sprite Renderer</span> (or type “sprite” in the search box)."],
+   vids:[{v:5,title:"Add the SpriteRenderer component",cap:"Fig 4: Adding the SpriteRenderer component"}],
+   tr:"We can add many components to the GameObject. SpriteRenderer is going to make it visible. Click Add Component, look for Rendering, then Sprite Renderer.",
+   tip:"Without a SpriteRenderer, your GameObject remains invisible even if it has a sprite assigned. The component is essential for 2D games!",
+   task:"Select Bird and add a Sprite Renderer with the Add Component button.",
+   done:s=>s.hasSR,
+   hint:s=>!s.created?["bCatch","Create the GameObject first, or press Catch me up."]:s.sel!=="obj"?["row-obj","Select your object in the Hierarchy."]:["addc","Click Add Component at the bottom of the Inspector, then Rendering → Sprite Renderer."],
+   quiz:{q:"Which component draws a 2D image on screen?",o:["Transform","Sprite Renderer","Rigidbody 2D","Camera"],a:1,why:"Transform says where. Sprite Renderer says what it looks like."} },
+
+ { title:"Assigning the Sprite", short:"Assign the sprite", lede:"Connect your image to the renderer.",
+   idea:"The SpriteRenderer is ready, but its <b>Sprite</b> field says “None”. Drag your bird image from the Project panel into that field. This connects the picture to the component that draws it.",
+   dos:["Find the bird image in the <span class='ui'>Project</span> panel.","Drag it onto the <span class='ui'>Sprite</span> field of the Sprite Renderer.","The bird appears in the Scene."],
+   vids:[{v:6,title:"Drag the image into the Sprite field",cap:"Fig 5: Dragging and assigning the sprite to the renderer"}],
+   tr:"Click on the bird in the Project panel and drag it to the Sprite field. Once I drag it, the bird appears in my scene.",
+   tip:"No Sprite field in the Inspector? Then the Sprite Renderer is missing. Go back one step and add it.",
+   task:"Drag bird.png from the Project panel onto the Sprite field. (On a touch screen: tap the image, then tap the field.)",
+   done:s=>s.hasSR&&s.sprite,
+   hint:s=>(!s.hasSR||!s.imported)?["bCatch","You need the imported image and a Sprite Renderer first. Press Catch me up."]:s.sel!=="obj"?["row-obj","Select Bird in the Hierarchy so the Inspector shows its Sprite field."]:["asset-bird","Drag bird.png from the Project panel onto the Sprite field in the Inspector."],
+   quiz:{q:"Where exactly do you drop the bird image?",o:["On the Transform","On the Add Component button","On the Sprite field of the Sprite Renderer","On the Main Camera"],a:2,why:"The Sprite field is the slot that tells the renderer which picture to draw."} },
+
+ { title:"Viewing in Game View", short:"Game view", lede:"See what the player will see, at the right resolution.",
+   idea:"The <b>Scene</b> view is your workshop. The <b>Game</b> view shows what the player actually sees through the camera. Set its resolution so everyone in class is looking at the same shape of screen.",
+   dos:["Click the <span class='ui'>Game</span> tab.","Click the <span class='ui'>Free Aspect</span> drop-down.","Choose <span class='ui'>Full HD (1920x1080)</span>."],
+   vids:[{v:7,title:"Switch to the Game view",cap:"Fig 6a: Bird appearing in Game view"},{v:8,title:"Set the resolution to 1920 × 1080",cap:"Fig 6b: Setting game resolution to 1920x1080"}],
+   tr:"If I click on Game, we have here the game view with our bird. I can control the resolution by clicking 'Free Aspect' and choosing 1920 by 1080.",
+   tip:"If the bird looks different in Scene and Game, trust the Game view. That is the one the player gets.",
+   task:"Open the Game tab and change Free Aspect to Full HD (1920x1080).",
+   done:s=>s.view==="game"&&s.aspect==="full",
+   hint:s=>s.view!=="game"?["tab-game","Click the Game tab above the viewport."]:["aspect","Open the Free Aspect drop-down and choose Full HD (1920x1080)."],
+   quiz:{q:"Which view shows what the player will see?",o:["Scene","Game","Hierarchy","Project"],a:1,why:"Scene is for building. Game is the camera’s picture."} },
+
+ { title:"Adjusting Size and Scale", short:"Size and scale", lede:"Make the bird the right size for the game.",
+   idea:"The bird appears really big on the screen. Every GameObject’s <b>Transform</b> has a <b>Scale</b>. Lower it to shrink the bird until it suits your game.",
+   dos:["Select <span class='ui'>Bird</span>.","In the Inspector, find <span class='ui'>Transform</span> → <span class='ui'>Scale</span>.","Lower <span class='ui'>X</span> and <span class='ui'>Y</span> to the same smaller number and watch the bird shrink."],
+   vids:[{v:9,title:"Adjust the bird’s scale",cap:"Fig 7: Adjusting the bird's scale in Transform component"}],
+   tr:"The next step is to control the size or scale of our bird because it appears really big on the screen.",
+   tip:"Keep X and Y equal. If they differ, the bird gets stretched or squashed.",
+   task:"Shrink the bird: set its Scale to somewhere between 0.3 and 0.6.",
+   done:s=>s.hasSR&&s.sprite&&s.scale>=0.3&&s.scale<=0.6,
+   hint:s=>!(s.hasSR&&s.sprite)?["bCatch","The bird is not visible yet. Press Catch me up."]:s.sel!=="obj"?["row-obj","Select Bird in the Hierarchy."]:["scale","Drag the Scale slider in the Transform, or type a number such as 0.4."],
+   quiz:{q:"The bird is far too big. Which Transform value do you change?",o:["Position","Rotation","Scale","Order in Layer"],a:2,why:"Scale multiplies the object’s size. 0.5 means half as big."} }
+];
+
+/* ------------------------------------------------------------------ state */
+const KEY = "mac280-gameobject-practice-v2";
+const fresh = () => ({created:false,name:"GameObject",imported:false,hasSR:false,sprite:false,view:"scene",aspect:"free",scale:1,sel:null,via:""});
+let S = fresh(), step = 0, done = new Set(), answered = {};
+let ui = {menu:null, ctx:null, add:null, dlg:false, dlgPick:false, pick:false, msg:"Welcome. This is a simplified Unity editor."};
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { S = Object.assign(fresh(), d.S); step = Math.min(6, d.step|0); done = new Set(d.done||[]); answered = d.answered||{}; } } catch(e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({S, step, done:[...done], answered})); } catch(e) {} }
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ------------------------------------------------------------------ lesson rendering */
+function renderRail(){
+  $("rail").innerHTML = STEPS.map((s,i)=>`<button class="pip ${i===step?"on":""} ${done.has(i)?"done":""}" data-go="${i}" ${i===step?'aria-current="step"':""}>
+    <span class="n">${done.has(i)?"✓":i+1}</span><span class="t">${s.short}</span></button>`).join("");
+  $("count").textContent = done.size; $("bar").style.width = (done.size/7*100)+"%";
+}
+function renderLesson(){
+  const s = STEPS[step], q = s.quiz, ans = answered[step];
+  $("lesson").innerHTML = `
+    <p class="kicker">Step ${step+1} of 7</p><h2>${s.title}</h2><p class="lede">${s.lede}</p>
+    <div class="finish ${done.size===7&&step===6?"on":""}"><h3>Tutorial complete!</h3>
+      <p>You created a Bird GameObject in Unity. You now understand GameObjects, components, sprites and basic transforms. The whole process:</p>
+      <ol><li>Create empty GameObject (right-click in Hierarchy)</li><li>Rename it to “Bird” for clarity</li><li>Import bird image (Assets → Import New Asset)</li><li>Add SpriteRenderer component</li><li>Drag bird image to Sprite field</li><li>View in Game tab, set resolution</li><li>Adjust Transform scale as needed</li></ol></div>
+    <section class="blk"><h3><span class="tag">Idea</span>What is going on</h3><p>${s.idea}</p></section>
+    <section class="blk"><h3><span class="tag watch">Watch</span>${s.vids.length>1?"Two short clips":"Short clip"}</h3>
+      <div class="vids">${s.vids.map((v,i)=>`<div class="vid"><figure><div class="frame" id="frame${i}">
+        <button class="poster" data-play="${i}" aria-label="Play video: ${esc(v.title)}"><span><span class="play"></span><strong>${esc(v.title)}</strong><span>Click to play here</span></span></button></div>
+        <figcaption><span>${esc(v.cap)}</span><button data-replay="${i}">Restart clip</button></figcaption></figure></div>`).join("")}</div>
+      <details class="tr"><summary>Read what is said in the video</summary><p>“${esc(s.tr)}”</p></details></section>
+    <section class="blk"><h3><span class="tag do">Do</span>In your own Unity project</h3><ol class="dos">${s.dos.map(d=>`<li><span>${d}</span></li>`).join("")}</ol></section>
+    <div class="tip"><b>Pro tip</b>${esc(s.tip)}</div>
+    <section class="blk"><h3><span class="tag check">Check</span>Quick question</h3><p><b>${esc(q.q)}</b></p>
+      <div class="opts">${q.o.map((o,i)=>`<button class="opt ${ans!==undefined&&i===q.a&&ans===q.a?"right":""}" data-opt="${i}">${esc(o)}</button>`).join("")}</div>
+      <p class="why" id="why" aria-live="polite">${ans===q.a?"Correct. "+esc(q.why):""}</p></section>
+    <div class="nav"><button class="btn ghost" data-nav="-1" ${step===0?"disabled":""}>← Previous</button>
+      <small>Step ${step+1} of 7</small>
+      <button class="btn" data-nav="1" ${step===6?"disabled":""}>Next →</button></div>`;
+}
+function playVideo(i){
+  const v = STEPS[step].vids[i], src = V[v.v] + (V[v.v].includes("?") ? "&" : "?") + "autoplay=1";
+  $("frame"+i).innerHTML = `<iframe src="${esc(src)}" title="${esc(v.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+}
+function go(n){ step = Math.max(0, Math.min(6, n)); ui.menu = ui.ctx = ui.add = null; $("hintline").textContent = ""; renderAll(); save(); window.scrollTo({top:0}); }
+
+/* ------------------------------------------------------------------ practice editor rendering */
+const visible = () => S.created && S.hasSR && S.sprite;
+function renderUnity(){
+  const objName = esc(S.name), selObj = S.sel==="obj", selCam = S.sel==="cam";
+  const stageInner = (visible() ? `<img src="${BIRD}" alt="The bird" style="transform:scale(${S.scale})">`
+        : (S.created && selObj && S.view==="scene" ? `<div class="gizmo"><i></i></div><div class="ghost-note">${objName}: only a Transform, so nothing is drawn</div>` : ""));
+  let insp = `<div class="empty">Select an object in the Hierarchy to see its components here.</div>`;
+  if (selCam) insp = `<div class="nm"><input value="Main Camera" disabled aria-label="Name"></div>
+     <div class="comp" id="cam-tr"><b>Transform</b>${vec("Position",[0,0,-10])}${vec("Rotation",[0,0,0])}${vec("Scale",[1,1,1])}</div>
+     <div class="comp"><b>Camera</b><div class="f"><span>Size</span><div class="v"><span class="n">5</span></div></div></div>`;
+  if (selObj) insp = `<div class="nm"><input id="nm" value="${objName}" aria-label="Object name" maxlength="24"></div>
+     <div class="comp"><b>Transform</b>${vec("Position",[0,0,0])}${vec("Rotation",[0,0,0])}
+       <div class="f"><span>Scale</span><div class="v"><input type="number" id="sx" aria-label="Scale X" min="0.1" max="3" step="0.1" value="${S.scale}"><input type="number" id="sy" aria-label="Scale Y" min="0.1" max="3" step="0.1" value="${S.scale}"><span class="n">1</span></div></div>
+       <div class="f"><span></span><input type="range" id="scale" aria-label="Scale slider" min="0.1" max="2" step="0.05" value="${S.scale}"></div></div>
+     ${S.hasSR?`<div class="comp"><b>Sprite Renderer</b><div class="f"><span>Sprite</span><div class="v"><button class="slot ${S.sprite?"full":""}" id="slot" data-act="slot">${S.sprite?`<img src="${BIRD}" alt="">bird`:"None (Sprite)"}</button></div></div>
+       <div class="f"><span>Color</span><div class="v"><span class="n" style="background:#fff">&nbsp;</span></div></div></div>`:""}
+     <button class="addc" id="addc" data-act="add">Add Component</button>`;
+  $("unity").innerHTML = `
+    <div class="mbar"><button>File</button><button>Edit</button><button id="m-assets" data-act="menu" data-m="assets" class="${ui.menu==="assets"?"open":""}">Assets</button>
+      <button id="m-go" data-act="menu" data-m="go" class="${ui.menu==="go"?"open":""}">GameObject</button><button>Component</button><button>Window</button><button>Help</button></div>
+    <div class="pan" id="hier"><div class="ph">Hierarchy <button data-act="plus" aria-label="Create menu">+</button></div>
+      <div class="rows"><div class="row scene">▾ SampleScene</div>
+        <button class="row ${selCam?"sel":""}" id="row-cam" data-act="sel" data-s="cam">Main Camera</button>
+        ${S.created?`<button class="row ${selObj?"sel":""}" id="row-obj" data-act="sel" data-s="obj">${objName}</button>`:""}</div></div>
+    <div class="pan view"><div class="tabs"><button id="tab-scene" data-act="view" data-v="scene" class="${S.view==="scene"?"on":""}"># Scene</button><button id="tab-game" data-act="view" data-v="game" class="${S.view==="game"?"on":""}">▣ Game</button></div>
+      <div class="tools">${S.view==="game"?`Display 1 <select id="aspect" aria-label="Aspect"><option value="free" ${S.aspect==="free"?"selected":""}>Free Aspect</option><option value="169" ${S.aspect==="169"?"selected":""}>16:9 Aspect</option><option value="full" ${S.aspect==="full"?"selected":""}>Full HD (1920x1080)</option></select>`:"Shaded • 2D"}</div>
+      <div class="stagewrap"><div class="stage ${S.view} ${S.view==="game"&&S.aspect!=="free"?"fixed":""}">${S.view==="scene"?'<div class="cam"></div>':""}${stageInner}${S.view==="game"&&S.aspect==="full"?'<span class="res">1920x1080</span>':""}</div></div></div>
+    <div class="pan insp"><div class="ph">Inspector</div><div class="body">${insp}</div></div>
+    <div class="pan proj"><div class="ph">Project</div><div class="assets"><div class="asset"><div class="ic"><div class="folder"></div></div>Scenes</div>
+      ${S.imported?`<button class="asset ${ui.pick?"pick":""}" id="asset-bird" draggable="true" data-act="pick"><div class="ic"><img src="${BIRD}" alt="" draggable="false"></div>bird.png</button>`:""}</div></div>
+    <div class="status">${esc(ui.msg)}</div>
+    ${ui.menu==="assets"?pop(46,28,[["Create ▸",0],["Import New Asset…","import"],["Refresh",0]]):""}
+    ${ui.menu==="go"?pop(100,28,[["Create Empty","create-menu"],["2D Object ▸",0],["UI ▸",0],["Camera",0]]):""}
+    ${ui.ctx?pop(ui.ctx.x,ui.ctx.y,[["Create Empty","create-ctx"],["2D Object ▸",0],["UI ▸",0],["Camera",0]]):""}
+    ${ui.add?`<div class="pop" id="addpop" style="right:8px;bottom:150px;width:204px"><input id="addq" placeholder="Search" aria-label="Search components">
+        <div id="addlist">${addList("")}</div></div>`:""}
+    ${ui.dlg?`<div class="dlg"><div class="box" role="dialog" aria-label="Import New Asset"><b>Import New Asset…</b>
+        <button class="file ${ui.dlgPick?"pick":""}" data-act="dlgpick"><img src="${BIRD}" alt=""><span>bird.png<br><small>Pictures folder</small></span></button>
+        <div class="acts"><button data-act="dlgcancel">Cancel</button><button class="go" data-act="dlgimport" ${ui.dlgPick?"":"disabled"}>Import</button></div></div></div>`:""}`;
+}
+const vec = (l,a) => `<div class="f"><span>${l}</span><div class="v">${a.map(n=>`<span class="n">${n}</span>`).join("")}</div></div>`;
+const pop = (x,y,items) => `<div class="pop" style="left:${x}px;top:${y}px">${items.map(([t,a])=>`<button ${a?`data-act="${a}"`:"disabled"}>${t}</button>`).join("")}</div>`;
+function addList(q){
+  q = q.trim().toLowerCase();
+  if (q) return "sprite renderer".includes(q) ? `<button data-act="addsr">Sprite Renderer</button>` : `<div class="cap">No match in this practice editor</div>`;
+  if (ui.add === "rendering") return `<div class="cap">‹ Rendering</div><button disabled>Camera</button><button disabled>Light</button><button data-act="addsr">Sprite Renderer</button>`;
+  return `<div class="cap">Component</div><button disabled>Audio ▸</button><button disabled>Physics 2D ▸</button><button data-act="addcat">Rendering ▸</button><button disabled>UI ▸</button>`;
+}
+function renderTask(){
+  const s = STEPS[step], ok = done.has(step);
+  $("taskText").textContent = s.task; $("task").classList.toggle("done", ok); $("taskOk").textContent = ok ? "✓ Done" : "Not done yet";
+}
+function check(){
+  STEPS.forEach((s,i)=>{ if (i===step && !done.has(i) && s.done(S)) { done.add(i); ui.msg = "Step "+(i+1)+" complete. Nice work!"; } });
+}
+function renderAll(){ check(); renderRail(); renderLesson(); renderUnity(); renderTask(); }
+function refresh(){ const before = done.size; check(); renderUnity(); renderTask(); renderRail(); if (done.size!==before && done.size===7) renderLesson(); save(); }
+
+/* ------------------------------------------------------------------ practice editor actions */
+function create(via){ ui.menu = ui.ctx = null;
+  if (S.created) { ui.msg = "You already have a GameObject. One is enough for this tutorial."; return; }
+  S.created = true; S.sel = "obj"; S.via = via; ui.msg = "Created “GameObject” using the " + via + ". The other way gives exactly the same result."; }
+function assign(){ if (!S.hasSR) return; S.sprite = true; ui.pick = false; ui.msg = "Sprite assigned. The renderer now has a picture to draw."; }
+$("unity").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); const a = b && b.dataset.act;
+  if (!a) { if (!e.target.closest(".pop")) { ui.menu = ui.ctx = ui.add = null; refresh(); } return; }
+  if (a==="menu") { ui.menu = ui.menu===b.dataset.m ? null : b.dataset.m; ui.ctx = ui.add = null; }
+  else if (a==="plus") { ui.ctx = {x:60,y:52}; ui.menu = ui.add = null; }
+  else if (a==="create-menu") create("GameObject menu");
+  else if (a==="create-ctx") create("right-click menu");
+  else if (a==="sel") { S.sel = b.dataset.s; ui.menu = ui.ctx = ui.add = null; ui.msg = S.sel==="cam" ? "Main Camera selected. Its Transform is at the top of the Inspector." : esc(S.name)+" selected."; }
+  else if (a==="view") { S.view = b.dataset.v; ui.msg = S.view==="game" ? "Game view: what the player sees through the camera." : "Scene view: your workshop."; }
+  else if (a==="import") { ui.menu = null; ui.dlg = true; ui.dlgPick = false; }
+  else if (a==="dlgpick") ui.dlgPick = true;
+  else if (a==="dlgcancel") ui.dlg = false;
+  else if (a==="dlgimport") { ui.dlg = false; S.imported = true; ui.msg = "Imported bird.png. Look in the Project panel."; }
+  else if (a==="add") { ui.add = ui.add ? null : "root"; ui.menu = ui.ctx = null; }
+  else if (a==="addcat") { ui.add = "rendering"; }
+  else if (a==="addsr") { ui.add = null; if (S.hasSR) ui.msg = "This object already has a Sprite Renderer."; else { S.hasSR = true; ui.msg = "Added Sprite Renderer. Its Sprite field is empty: None (Sprite)."; } }
+  else if (a==="pick") { ui.pick = !ui.pick; ui.msg = ui.pick ? "bird.png picked. Now click the Sprite field, or drag the image onto it." : "Selection cleared."; }
+  else if (a==="slot") { if (ui.pick) assign(); else ui.msg = "Drag bird.png from the Project panel onto this field."; }
+  refresh();
+  if (a==="add" || a==="addcat") { const q = $("addq"); if (q) q.focus(); }
+});
+$("unity").addEventListener("contextmenu", e => {
+  const h = e.target.closest("#hier"); if (!h) return; e.preventDefault();
+  const r = $("unity").getBoundingClientRect(); ui.ctx = {x:Math.min(e.clientX-r.left, r.width-180), y:Math.min(e.clientY-r.top, 250)}; ui.menu = ui.add = null; refresh();
+});
+$("unity").addEventListener("input", e => {
+  const t = e.target;
+  if (t.id==="addq") { $("addlist").innerHTML = addList(t.value); return; }
+  if (t.id==="scale" || t.id==="sx" || t.id==="sy") {
+    const v = Math.max(0.1, Math.min(3, parseFloat(t.value) || 0.1)); S.scale = Math.round(v*100)/100;
+    ["scale","sx","sy"].forEach(id => { if (id!==t.id && $(id)) $(id).value = S.scale; });
+    const im = document.querySelector(".stage img"); if (im) im.style.transform = "scale("+S.scale+")";
+    const before = done.size; check(); if (done.size!==before) { renderTask(); renderRail(); if (done.size===7) renderLesson(); } save();
+  }
+});
+$("unity").addEventListener("change", e => {
+  const t = e.target;
+  if (t.id==="nm") { S.name = t.value.trim() || "GameObject"; ui.msg = "Renamed to “" + S.name + "”."; refresh(); }
+  if (t.id==="aspect") { S.aspect = t.value; ui.msg = S.aspect==="full" ? "Resolution set to Full HD (1920x1080)." : "Aspect changed."; refresh(); }
+});
+$("unity").addEventListener("keydown", e => { if (e.key==="Enter" && e.target.id==="nm") e.target.blur(); });
+$("unity").addEventListener("dragstart", e => { if (e.target.closest("#asset-bird")) { e.dataTransfer.setData("text/plain","bird"); e.dataTransfer.effectAllowed = "copy"; } });
+$("unity").addEventListener("dragover", e => { const s = e.target.closest("#slot"); if (s) { e.preventDefault(); s.classList.add("over"); } });
+$("unity").addEventListener("dragleave", e => { const s = e.target.closest("#slot"); if (s) s.classList.remove("over"); });
+$("unity").addEventListener("drop", e => { const s = e.target.closest("#slot"); if (s) { e.preventDefault(); assign(); refresh(); } });
+
+$("bHint").addEventListener("click", () => {
+  if (done.has(step)) { $("hintline").textContent = "This step is already done. Go on to the next one."; return; }
+  const [id, text] = STEPS[step].hint(S); $("hintline").textContent = text;
+  const el = $(id); if (el) { el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse"); el.scrollIntoView({block:"nearest"}); }
+});
+$("bCatch").addEventListener("click", () => {
+  if (step>=1) S.sel = S.sel || "cam";
+  if (step>=2) S.created = true;
+  if (step>=3) { S.name = "Bird"; S.imported = true; }
+  if (step>=4) S.hasSR = true;
+  if (step>=5) S.sprite = true;
+  if (step>=6) { S.view = "game"; S.aspect = "full"; }
+  if (S.created) S.sel = "obj";
+  ui.msg = step===0 ? "Nothing to set up for the first step." : "Set up everything from the earlier steps. Now do this step yourself.";
+  $("hintline").textContent = ""; refresh();
+});
+$("bReset").addEventListener("click", () => { S = fresh(); ui = {menu:null,ctx:null,add:null,dlg:false,dlgPick:false,pick:false,msg:"Editor reset. Your completed steps are kept."}; refresh(); });
+
+/* ------------------------------------------------------------------ lesson events */
+$("rail").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(+b.dataset.go); });
+$("lesson").addEventListener("click", e => {
+  const t = e.target.closest("[data-play],[data-replay],[data-opt],[data-nav]"); if (!t) return;
+  if (t.dataset.play!==undefined) playVideo(+t.dataset.play);
+  else if (t.dataset.replay!==undefined) playVideo(+t.dataset.replay);
+  else if (t.dataset.nav) go(step + (+t.dataset.nav));
+  else if (t.dataset.opt!==undefined) {
+    const q = STEPS[step].quiz, i = +t.dataset.opt;
+    if (i===q.a) { answered[step] = i; t.classList.add("right"); $("why").textContent = "Correct. " + q.why; save(); }
+    else { t.classList.add("wrong"); $("why").textContent = "Not quite. Try another answer."; }
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,select,textarea")) return;
+  if (e.key==="ArrowRight") go(step+1); else if (e.key==="ArrowLeft") go(step-1);
+  else if (/^[1-7]$/.test(e.key)) go(+e.key-1);
+});
+renderAll();
+</script>
+</body>
+</html>
