@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unity Pipe Movement Tutorial | MAC280</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+
+:root{
+  --navy:#12203A; --ink:#1B2A47; --soft:#4A5A75; --paper:#F4F7FB; --card:#FFFFFF; --line:#D9E3EE;
+  --yellow:#FFC93C; --yellow-soft:#FFF3CC; --blue:#1E6FB8; --blue-soft:#E3F0FB; --green:#2E7D3A; --green-soft:#E3F4E5; --orange:#B4530A;
+  --u-bg:#282828; --u-panel:#383838; --u-head:#2D2D2D; --u-line:#1F1F1F; --u-text:#D6D6D6; --u-dim:#9A9A9A; --u-sel:#2C5D87; --u-field:#2A2A2A;
+  --display:'Fredoka','Trebuchet MS',sans-serif; --body:'Nunito Sans',Arial,sans-serif; --mono:'JetBrains Mono','Courier New',monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--paper);line-height:1.5;font-size:17px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* ---------- header ---------- */
+.top{background:var(--navy);color:#F6F9FC}
+.top-in{max-width:1360px;margin:0 auto;padding:28px 24px 22px;display:flex;gap:22px;align-items:center}
+.top img{width:92px;height:69px;flex:none;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.badge{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow);margin:0 0 4px}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0}
+.sub{margin:8px 0 0;color:#B9C8DD;font-size:17px;max-width:60ch}
+.meta{margin-left:auto;text-align:right;font-size:14px;color:#B9C8DD;white-space:nowrap}
+.meta b{display:block;font-family:var(--display);font-size:30px;color:#fff;line-height:1}
+
+@media (max-width:720px){.top-in{flex-wrap:wrap;gap:14px}.top img{width:64px;height:48px}.top-in>div:nth-child(2){flex:1 1 200px;min-width:0}.meta{margin-left:0;text-align:left;white-space:normal;width:100%}.meta b{display:inline;font-size:22px;margin-right:8px}.poster .play{width:52px;height:52px;margin-bottom:8px}.poster .play::before{border-left-width:17px;border-top-width:11px;border-bottom-width:11px}.poster strong{font-size:17px}.wrap{padding:18px 14px 40px}}
+.mbar{overflow:hidden}
+/* ---------- step rail ---------- */
+.rail{position:sticky;top:0;z-index:30;background:rgba(244,247,251,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.rail-in{max-width:1360px;margin:0 auto;padding:10px 24px;display:flex;gap:8px;overflow-x:auto}
+.pip{flex:1 0 auto;min-width:132px;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+.pip .n{width:30px;height:30px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-family:var(--display);font-weight:600;display:grid;place-items:center;flex:none}
+.pip .t{font-size:14px;font-weight:700;line-height:1.2}
+.pip.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}
+.pip.on .n{background:var(--navy);color:#fff}
+.pip.done .n{background:var(--green);color:#fff}
+.bar{height:5px;background:var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),#6CC06F);transition:width .4s}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1360px;margin:0 auto;padding:26px 24px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:28px;align-items:start}
+@media (max-width:1100px){.wrap{grid-template-columns:1fr}}
+.lesson{min-width:0}
+.kicker{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:0}
+h2{font-family:var(--display);font-weight:600;font-size:clamp(26px,3vw,36px);line-height:1.1;margin:4px 0 6px;color:var(--navy)}
+.lede{font-size:19px;color:var(--soft);margin:0 0 18px}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:0 0 16px}
+.blk h3{font-family:var(--display);font-weight:600;font-size:19px;margin:0 0 10px;color:var(--navy);display:flex;gap:10px;align-items:center}
+.tag{font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--blue-soft);color:var(--blue)}
+.tag.do{background:var(--green-soft);color:var(--green)} .tag.watch{background:#FBE9DC;color:var(--orange)} .tag.check{background:#EFE6F8;color:#6B3FA0} .tag.try{background:var(--yellow-soft);color:#7A5200}
+.blk p{margin:0}
+.dos{margin:0;padding:0;list-style:none;counter-reset:d;display:grid;gap:10px}
+.dos li{counter-increment:d;display:flex;gap:12px;align-items:flex-start}
+.dos li::before{content:counter(d);flex:none;width:28px;height:28px;border-radius:50%;background:var(--yellow);font-family:var(--display);font-weight:600;display:grid;place-items:center;font-size:15px;color:var(--navy)}
+kbd,.ui{font-family:var(--mono);font-size:.84em;background:#EEF3F9;border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.tip{background:var(--yellow-soft);border-left:6px solid var(--yellow);border-radius:10px;padding:12px 16px;margin:0 0 16px}
+.tip b{font-size:12px;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:2px}
+
+/* ---------- videos ---------- */
+.vids{display:grid;gap:14px}
+.vid figure{margin:0}
+.frame{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--navy)}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.poster{position:absolute;inset:0;width:100%;height:100%;border:0;color:#fff;display:grid;place-items:center;text-align:center;padding:20px;
+  background:radial-gradient(circle at 30% 20%,#27467A 0,#12203A 70%)}
+.poster .play{width:76px;height:76px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;margin:0 auto 12px;transition:transform .15s}
+.poster:hover .play{transform:scale(1.08)}
+.poster .play::before{content:"";border-left:24px solid var(--navy);border-top:15px solid transparent;border-bottom:15px solid transparent;margin-left:6px}
+.poster strong{font-family:var(--display);font-weight:600;font-size:21px;display:block}
+.poster span{font-size:14px;color:#B9C8DD}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px;display:flex;justify-content:space-between;gap:12px}
+figcaption button{border:0;background:none;color:var(--blue);font-weight:700;font-size:14px;padding:0}
+details.tr{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+details.tr summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--soft)}
+details.tr p{margin-top:8px;font-style:italic;color:var(--soft)}
+
+/* ---------- quiz ---------- */
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{text-align:left;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.opt:hover{border-color:var(--blue)}
+.opt.right{background:var(--green-soft);border-color:var(--green);font-weight:700}
+.opt.wrong{background:#FCE9E6;border-color:#C2412D}
+.why{margin-top:10px;font-size:15px;color:var(--soft);min-height:1.4em}
+
+/* ---------- nav ---------- */
+.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+.btn{border:0;border-radius:12px;padding:12px 20px;font-weight:800;background:var(--navy);color:#fff}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn:disabled{opacity:.35;cursor:default}
+.nav small{color:var(--soft)}
+
+/* ---------- practice editor ---------- */
+.practice{position:sticky;top:76px;min-width:0}
+@media (max-width:1100px){.practice{position:static}}
+.task{background:var(--navy);color:#fff;border-radius:16px 16px 0 0;padding:14px 18px;display:flex;gap:14px;align-items:center}
+.task .tx{flex:1;min-width:0}
+.task .tx b{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow);display:block}
+.task .tx span{font-size:16px;font-weight:600}
+.task .ok{flex:none;font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.12)}
+.task.done{background:var(--green)} .task.done .ok{background:#fff;color:var(--green)} .task.done .tx b{color:#DFF5E1}
+.unity{background:var(--u-bg);color:var(--u-text);font:13px/1.3 system-ui,-apple-system,'Segoe UI',Arial,sans-serif;user-select:none;position:relative;border-radius:0 0 16px 16px;overflow:hidden;
+  display:grid;grid-template-columns:168px minmax(0,1fr) 218px;grid-template-rows:28px 356px 112px 26px;gap:2px}
+@media (max-width:640px){.unity{grid-template-columns:128px minmax(0,1fr);grid-template-rows:28px 260px 280px 112px 26px}.insp{grid-column:1/3}}
+.mbar{grid-column:1/-1;background:var(--u-head);display:flex;align-items:stretch;padding:0 4px}
+.mbar button{background:none;border:0;color:var(--u-text);padding:0 9px;font-size:13px}
+.mbar button:hover,.mbar button.open{background:#4A4A4A}
+.pan{background:var(--u-panel);min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ph{background:var(--u-head);padding:5px 8px;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex:none}
+.ph button{background:#4A4A4A;border:0;color:var(--u-text);border-radius:3px;width:22px;height:18px;line-height:1;padding:0}
+.rows{padding:4px 0;flex:1;overflow:auto}
+.row{padding:3px 8px 3px 22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default;border:0;background:none;color:inherit;display:block;width:100%;text-align:left;font-size:13px}
+.row.scene{padding-left:8px;color:var(--u-dim)}
+.row.sel{background:var(--u-sel);color:#fff}
+.view .tabs{display:flex;background:var(--u-head);flex:none}
+.view .tabs button{background:none;border:0;color:var(--u-dim);padding:5px 12px;font-size:12px;font-weight:600}
+.view .tabs button.on{background:var(--u-panel);color:#fff}
+.view .tools{flex:none;padding:4px 8px;background:#333;display:flex;gap:8px;align-items:center;font-size:12px;min-height:28px}
+.view select{background:var(--u-field);color:var(--u-text);border:1px solid #555;border-radius:3px;font-size:12px;padding:2px 4px}
+.stagewrap{flex:1;display:grid;place-items:center;background:#1E1E1E;min-height:0;padding:6px}
+.stage{position:relative;overflow:hidden;width:100%;height:100%;display:grid;place-items:center}
+.stage.scene{background:#3A3A3A;background-image:linear-gradient(#444 1px,transparent 1px),linear-gradient(90deg,#444 1px,transparent 1px);background-size:28px 28px}
+.stage.game{background:#314D79}
+.stage.fixed{aspect-ratio:16/9;height:auto;max-height:100%;outline:1px solid #777}
+.stage .cam{position:absolute;inset:14% 10%;border:1px solid rgba(255,255,255,.55);pointer-events:none}
+.stage .res{position:absolute;right:6px;bottom:4px;font-size:11px;color:rgba(255,255,255,.75)}
+.stage img{width:230px;max-width:none;flex:none;transition:transform .15s}
+.gizmo{position:relative;width:70px;height:70px}
+.gizmo::before{content:"";position:absolute;left:8px;bottom:8px;width:54px;height:3px;background:#E0483F}
+.gizmo::after{content:"";position:absolute;left:8px;bottom:8px;width:3px;height:54px;background:#7BC043}
+.gizmo i{position:absolute;left:3px;bottom:3px;width:13px;height:13px;background:#4D8FE6;border-radius:2px}
+.ghost-note{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:#C9C9C9}
+.insp .body{flex:1;overflow:auto;padding:6px 8px}
+.insp .empty{color:var(--u-dim);padding:18px 6px;text-align:center}
+.nm{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.nm input{flex:1;min-width:0;background:var(--u-field);border:1px solid #555;color:#fff;border-radius:3px;padding:3px 6px;font-size:13px}
+.comp{border-top:1px solid var(--u-line);padding:6px 0}
+.comp>b{display:block;font-size:12px;margin-bottom:4px;color:#fff}
+.f{display:grid;grid-template-columns:58px 1fr;gap:4px;align-items:center;margin:2px 0;font-size:12px;color:var(--u-dim)}
+.f .v{display:flex;gap:3px;min-width:0}
+.f input[type=number]{width:100%;min-width:0;background:var(--u-field);border:1px solid #555;color:#fff;border-radius:3px;padding:2px 3px;font-size:12px}
+.f span.n{flex:1;background:var(--u-field);border:1px solid #444;border-radius:3px;padding:2px 4px;color:#BDBDBD;min-width:0;overflow:hidden}
+.f input[type=range]{width:100%}
+.slot{flex:1;min-width:0;background:var(--u-field);border:1px dashed #777;border-radius:3px;padding:3px 6px;color:#BDBDBD;text-align:left;font-size:12px;display:flex;gap:6px;align-items:center}
+.slot.full{border-style:solid;color:#fff}
+.slot.over{border-color:var(--yellow);background:#4A4226}
+.slot img{width:22px;height:16px}
+.addc{display:block;margin:8px auto 2px;background:#585858;border:1px solid #6A6A6A;color:#fff;border-radius:3px;padding:4px 18px;font-size:12px}
+.pop{position:absolute;z-index:8;background:#3F3F3F;border:1px solid #111;box-shadow:0 8px 22px rgba(0,0,0,.5);border-radius:4px;min-width:170px;padding:4px 0}
+.pop button{display:block;width:100%;background:none;border:0;color:var(--u-text);text-align:left;padding:5px 12px;font-size:13px}
+.pop button:hover:not(:disabled){background:var(--u-sel);color:#fff}
+.pop button:disabled{color:#777;cursor:default}
+.pop input{width:calc(100% - 12px);margin:4px 6px;background:var(--u-field);border:1px solid #555;color:#fff;border-radius:3px;padding:3px 6px;font-size:13px}
+.pop .cap{padding:4px 12px;font-size:11px;color:var(--u-dim);text-transform:uppercase;letter-spacing:.08em}
+.proj{grid-column:1/-1}
+.assets{display:flex;gap:14px;padding:8px 12px;align-items:flex-start;flex:1}
+.asset{width:64px;text-align:center;font-size:11px;background:none;border:1px solid transparent;border-radius:4px;color:var(--u-text);padding:4px 2px}
+.asset .ic{height:40px;display:grid;place-items:center}
+.asset .folder{width:38px;height:28px;background:#C9A24A;border-radius:3px 6px 4px 4px;position:relative}
+.asset .folder::before{content:"";position:absolute;left:0;top:-5px;width:16px;height:7px;background:#C9A24A;border-radius:3px 3px 0 0}
+.asset img{width:46px;height:34px}
+.asset.pick{border-color:var(--yellow);background:#4A4226}
+.status{grid-column:1/-1;background:var(--u-head);padding:5px 10px;font-size:12px;color:#C9C9C9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlg{position:absolute;inset:0;z-index:9;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.dlg .box{background:#F3F3F3;color:#222;border-radius:8px;width:min(320px,90%);padding:14px;font-size:13px}
+.dlg .file{display:flex;gap:10px;align-items:center;width:100%;border:1px solid #BBB;background:#fff;border-radius:6px;padding:8px;margin:10px 0;text-align:left}
+.dlg .file.pick{border-color:#1E6FB8;background:#E3F0FB}
+.dlg .file img{width:40px;height:30px}
+.dlg .acts{display:flex;justify-content:flex-end;gap:8px}
+.dlg .acts button{border-radius:5px;border:1px solid #AAA;background:#fff;padding:5px 14px}
+.dlg .acts .go{background:#1E6FB8;color:#fff;border-color:#1E6FB8}
+.pulse{animation:pulse 1s ease-in-out 3;outline:3px solid var(--yellow)!important;outline-offset:1px}
+@keyframes pulse{50%{outline-color:transparent}}
+.helpers{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.helpers button{border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:14px;border-radius:10px;padding:8px 12px}
+.hintline{margin:8px 2px 0;font-size:15px;color:var(--soft);min-height:1.5em}
+
+/* ---------- finish ---------- */
+.finish{display:none;background:var(--green-soft);border:2px solid var(--green);border-radius:16px;padding:20px;margin:0 0 16px}
+.finish.on{display:block}
+.finish h3{font-family:var(--display);font-size:26px;margin:0 0 6px;color:var(--green)}
+.finish ol{margin:10px 0 0;padding-left:22px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:0 24px 40px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---------- additions for the physics lecture ---------- */
+.pip{min-width:112px}
+.feats{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.feats li{border-left:4px solid var(--blue);background:var(--blue-soft);border-radius:8px;padding:8px 12px}
+.feats b{display:block}
+pre.code{margin:0;background:var(--navy);color:#E8EEF7;font:15px/1.55 var(--mono);padding:16px 18px;border-radius:12px;overflow:auto}
+pre.code .k{color:var(--yellow)} pre.code .t{color:#7FD1FF} pre.code .c{color:#9FB0C9}
+.unity.phys{grid-template-columns:150px minmax(0,1fr) 246px;grid-template-rows:28px 30px 372px 112px 26px}
+.unity.phys .f{grid-template-columns:88px 1fr}
+@media (max-width:640px){.unity.phys{grid-template-columns:118px minmax(0,1fr);grid-template-rows:28px 30px 270px 330px 112px 26px}}
+.playbar{grid-column:1/-1;background:var(--u-panel);display:flex;justify-content:center;gap:4px;align-items:center}
+.playbar button{background:#4A4A4A;border:0;color:var(--u-text);width:38px;height:22px;border-radius:3px;font-size:12px;line-height:1}
+.playbar button:disabled{opacity:.4;cursor:default}
+.playbar button.on{background:#3A79BB;color:#fff}
+.unity.playing .pan,.unity.playing .playbar{filter:brightness(.86)}
+.pstage{position:relative;width:100%;height:100%;overflow:hidden}
+.pstage.scene{background:#3A3A3A;background-image:linear-gradient(#444 1px,transparent 1px),linear-gradient(90deg,#444 1px,transparent 1px);background-size:28px 28px}
+.pstage.game{background:#314D79}
+.birdbox{position:absolute;left:50%;top:64px;width:0;height:0}
+.birdbox img{position:absolute;left:-55px;top:-41px;width:110px;height:82px}
+.ring{position:absolute;border:2px solid #7CFC6A;border-radius:50%;transform:translate(-50%,-50%);left:0;top:0;pointer-events:none}
+.ring.trig{border-style:dashed}
+.groundbar{position:absolute;left:0;right:0;bottom:0;height:34px;background:#6B7C4A;border-top:3px solid #9CC56A;color:#E9F3D8;font-size:11px;display:grid;place-items:center}
+.outnote{position:absolute;left:0;right:0;top:0;text-align:center;font-size:12px;color:#fff;background:rgba(0,0,0,.35);padding:3px}
+.comp{position:relative}
+.comp>b{display:flex!important;justify-content:space-between;align-items:center}
+.comp>b button{background:none;border:0;color:var(--u-text);font-size:15px;line-height:1;padding:0 4px;border-radius:3px}
+.comp>b button:hover{background:#555}
+.comp .pop{right:0;top:24px;left:auto}
+.f label{display:flex;gap:6px;align-items:center;color:var(--u-text)}
+.practice-note{color:var(--u-dim);padding:10px 4px;line-height:1.4}
+.pop .mk{display:flex;gap:4px;padding:4px 6px}
+.pop .mk button{width:auto;background:#3A79BB;color:#fff;border-radius:3px;padding:4px 8px;white-space:nowrap}
+.asset .cs{width:34px;height:40px;background:#E8EEF7;border-radius:3px;color:#2E7D3A;font:700 13px var(--mono);display:grid;place-items:center}
+.vscode{position:absolute;inset:0;z-index:9;background:#1E1E1E;display:flex;flex-direction:column}
+.vscode .tb{background:#2D2D2D;color:#DDD;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.vscode .tb button{background:#555;border:0;color:#fff;border-radius:3px;padding:3px 10px}
+.vscode pre{margin:0;padding:14px 16px;color:#D4D4D4;font:14px/1.6 var(--mono);overflow:auto;flex:1}
+.vscode .k{color:#569CD6} .vscode .t{color:#4EC9B0} .vscode .c{color:#6A9955} .vscode .m{color:#DCDCAA}
+.vscode .hl{background:rgba(255,201,60,.16);display:inline-block;width:100%}
+/* ---------- additions for the scripting lecture ---------- */
+.pip{min-width:104px;padding:7px 10px}
+.pip .t{font-size:13px}
+.ptabs{display:flex;background:#1B1B1B}
+.ptabs button{flex:1;border:0;background:#2A2A2A;color:#B8B8B8;font:700 14px var(--body);padding:10px 8px;border-bottom:3px solid transparent}
+.ptabs button.on{background:#1E1E1E;color:#fff;border-bottom-color:var(--yellow)}
+.ptabs .dot{color:var(--yellow)}
+.pane{border-radius:0 0 16px 16px;overflow:hidden;background:#1E1E1E}
+.pane .unity{border-radius:0}
+.ed{background:#1E1E1E;color:#D4D4D4;font:14px/1.75 var(--mono);padding:12px 0 6px;min-height:430px}
+.ln{display:flex;white-space:pre;padding:0 12px 0 0}
+.ln .no{width:38px;flex:none;text-align:right;padding-right:12px;color:#6E7681;user-select:none}
+.ln .tx{flex:1;min-width:0}
+.ed .k{color:#569CD6} .ed .t{color:#4EC9B0} .ed .c{color:#6A9955} .ed .s{color:#CE9178}
+.ln.slot .tx{display:flex}
+.ln.slot .ind{flex:none}
+.ln.slot input{flex:1;min-width:0;background:#252526;border:1px solid #3C3C3C;border-radius:4px;color:#fff;font:inherit;line-height:1.4;padding:1px 6px;margin:2px 0}
+.ln.slot input::placeholder{color:#6E7681}
+.ln.slot.cur input{border-color:var(--yellow);background:#2E2A1C}
+.ln.slot.good input{border-color:#3FA34D}
+.ln.slot.bad input{border-color:#E06C5F}
+.edbar{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#252526;border-top:1px solid #333}
+.edbar button{border:0;border-radius:6px;background:#0E639C;color:#fff;font:700 14px var(--body);padding:8px 14px}
+.edbar .fb{flex:1;min-width:0;font:13px/1.35 var(--body);color:#C8C8C8}
+.edbar .fb.err{color:#FF9A8F} .edbar .fb.ok{color:#8FE39A}
+.status.err{color:#FF9A8F}
+.keycap{margin-left:auto;background:#F6F9FC;color:#12203A;border:0;border-bottom:3px solid #9AA7B8;border-radius:5px;font:700 12px var(--body);padding:2px 14px}
+.keycap.down{background:var(--yellow);border-bottom-width:1px;transform:translateY(2px)}
+.comp>b[draggable=true]{cursor:grab}
+.widget{margin-top:14px;border:1px dashed var(--line);border-radius:12px;padding:14px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.widget .ctl{display:grid;gap:8px}
+.widget .ctl div{display:flex;gap:6px;align-items:center;font-weight:700}
+.widget .ctl button{width:44px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 0;font:600 15px var(--mono);color:var(--ink)}
+.widget .ctl button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.widget .out{font:600 17px var(--mono)}
+.gate{flex:1;min-width:220px}
+.gate pre{margin:8px 0 0;font:15px/1.6 var(--mono);background:var(--navy);color:#E8EEF7;border-radius:10px;padding:12px 14px}
+.gate .in{display:block;border-left:4px solid #5A6B86;padding-left:10px;opacity:.4}
+.gate.open .in{border-left-color:#7CFC6A;opacity:1}
+.gate button{border:0;border-radius:10px;padding:10px 16px;font-weight:800;background:#E6EAF0;color:var(--ink)}
+.gate.open button{background:var(--green);color:#fff}
+
+/* ---------- additions for the obstacles lecture ---------- */
+.pip{min-width:98px}
+.ed{min-height:400px}
+.unity.phys{grid-template-columns:172px minmax(0,1fr) 240px}
+.unity.phys .f{grid-template-columns:72px 1fr}
+.unity.phys .f .v>*{flex:1 1 0;min-width:0;width:auto}
+@media (max-width:640px){.unity.phys{grid-template-columns:136px minmax(0,1fr)}#hier .ph{font-size:0;justify-content:flex-end}}
+.ph .hb{display:flex;gap:3px}
+.ph .hb button{width:auto;min-width:22px;padding:0 5px;font-size:11px}
+.ph .hb button:disabled{opacity:.35;cursor:default}
+.row.child{padding-left:40px}
+.row.fixed{color:#B5B5B5}
+.world{position:absolute;left:50%;top:50%;width:0;height:0}
+.wobj{position:absolute;width:0;height:0}
+.psp{position:absolute;left:-13px;top:-60px;width:26px;height:120px;background:#5CB848;border:2px solid #282C42;box-sizing:border-box}
+.psp::after{content:"";position:absolute;left:-7px;right:-7px;bottom:-2px;height:16px;background:#6CC855;border:2px solid #282C42}
+.bsp{position:absolute;left:-22px;top:-16px;width:44px;height:33px}
+.boxc{position:absolute;left:-16px;top:-63px;width:32px;height:126px;border:1.5px solid #7CFC6A;pointer-events:none}
+.wobj.selo>.psp,.wobj.selo>.bsp{outline:2px solid #FFA53A;outline-offset:2px}
+.dotg{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#FFA53A;border:2px solid #fff;box-sizing:border-box}
+.camf{position:absolute;inset:8% 6%;border:1px solid rgba(255,255,255,.45);pointer-events:none}
+.secret{position:relative;height:170px;flex:1;min-width:240px;border-radius:12px;overflow:hidden;background:linear-gradient(#60BEEC,#CEEEFA)}
+.secret img{position:absolute;left:22%;top:62px;width:56px;height:42px;animation:bob 1s ease-in-out infinite}
+.secret .pp{position:absolute;top:0;bottom:0;width:30px;animation:slide 4s linear infinite}
+.secret .pp::before,.secret .pp::after{content:"";position:absolute;left:0;right:0;background:#5CB848;border:2px solid #282C42}
+.secret .pp::before{top:-4px;height:48px} .secret .pp::after{bottom:-4px;height:48px}
+.secret .pp.b{animation-delay:-1.33s} .secret .pp.c{animation-delay:-2.66s}
+.secret .pp.b::before{height:28px} .secret .pp.b::after{height:68px}
+.secret .pp.c::before{height:66px} .secret .pp.c::after{height:30px}
+.secret.frozen .pp{animation-play-state:paused}
+@keyframes slide{from{left:105%}to{left:-15%}}
+.wbtn{border:0;border-radius:10px;padding:10px 16px;font-weight:800;background:var(--navy);color:#fff}
+.match{display:grid;gap:10px;flex:1;min-width:240px}
+.match .mr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.match code{font:600 15px var(--mono);flex:1;min-width:170px}
+.match button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font:600 14px var(--mono);color:var(--ink)}
+.match button.right{background:var(--green-soft);border-color:var(--green)}
+.match button.wrong{background:#FCE9E6;border-color:#C2412D}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <img src="data:image/png;base64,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" alt="">
+    <div>
+      <p class="badge">MAC280 • Prof. Khalid Kassou</p>
+      <h1>Moving Pipes</h1>
+      <p class="sub">Create pipe obstacles that move across the screen: the secret behind Flappy Bird’s illusion of flight. Read the idea, watch the clip, then build it in the practice editor.</p>
+    </div>
+    <div class="meta"><b><span id="count">0</span>/10</b>steps done • 2 pipes</div>
+  </div>
+</header>
+
+<div class="rail">
+  <nav class="rail-in" id="rail" aria-label="Tutorial steps"></nav>
+  <div class="bar"><i id="bar"></i></div>
+</div>
+
+<div class="wrap">
+  <main class="lesson" id="lesson"></main>
+
+  <aside class="practice" aria-label="Practice editor">
+    <div class="task" id="task">
+      <div class="tx"><b>Your turn</b><span id="taskText"></span></div>
+      <div class="ok" id="taskOk">Not done yet</div>
+    </div>
+    <div class="ptabs" id="ptabs"></div>
+    <div class="pane" id="pane"></div>
+    <p class="hintline" id="hintline" aria-live="polite"></p>
+    <div class="helpers">
+      <button id="bHint">Show me what to do</button>
+      <button id="bCatch">Catch me up to this step</button>
+      <button id="bReset">Reset the practice</button>
+    </div>
+  </aside>
+</div>
+
+<footer>Moving Pipes Tutorial • MAC280 • Prof. Khalid Kassou<br>Keys: ← → change step • Ctrl+D duplicates the selected object. The practice editor is a simplified model of Unity, not the real thing.</footer>
+
+<script>
+const BIRD = "data:image/png;base64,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";
+const V = [
+ "https://www.youtube.com/embed/O6D5KQyyO8s?start=0&end=35&rel=0",
+ "https://www.youtube.com/embed/O6D5KQyyO8s?start=35&end=76&rel=0",
+ "https://www.youtube.com/embed/O6D5KQyyO8s?start=73&end=134&rel=0",
+ "https://www.youtube.com/embed/O6D5KQyyO8s?start=135&end=187&rel=0",
+ "https://www.youtube.com/embed/O6D5KQyyO8s?start=161&end=180&rel=0",
+ "https://www.youtube.com/embed/O6D5KQyyO8s?start=191&end=252&rel=0",
+ "https://www.youtube.com/embed/O6D5KQyyO8s?start=254&end=315&rel=0",
+ "https://www.youtube.com/embed/O6D5KQyyO8s?start=310&end=333&rel=0"
+];   // same videos and segments as the original page; clips are written as start/end times in seconds
+const N = 10, U = 20;   // U = pixels per Unity unit in the practice Scene view
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hl = code => code.replace(/(\/\/[^\n]*)|("[^"\n]*")|\b(using|public|class|void|if|float|true|new)\b|\b(MonoBehaviour|Vector3|Vector2|Time|PipeMoveScript)\b|[&<>]/g,
+  (m,c,s,k,t) => c ? `<span class="c">${esc(c)}</span>` : s ? `<span class="s">${esc(s)}</span>` : k ? `<span class="k">${k}</span>` : t ? `<span class="t">${t}</span>` : esc(m));
+const LINE = { A:"public float moveSpeed = 10;", B:"transform.position = transform.position + (Vector3.left * moveSpeed);" };
+
+/* ------------------------------------------------------------------ helpers over the practice scene */
+const norm = s => s.trim().toLowerCase();
+const byName = (s, n, parent) => s.objs.find(o => norm(o.name)===n && o.parent===parent);
+const pipeOf = s => byName(s, "pipe", null);
+const topOf = s => { const p = pipeOf(s); return p && byName(s, "top pipe", p.id); };
+const botOf = s => { const p = pipeOf(s); return p && byName(s, "bottom pipe", p.id); };
+
+/* ------------------------------------------------------------------ lesson content */
+const STEPS = [
+ { title:"The Secret of Flappy Bird", short:"Secret", lede:"The illusion of flight revealed.",
+   idea:"Here’s the secret: while it looks like the bird is flying through pipes, <b>the bird is actually staying completely still!</b> The pipes move across the screen from right to left, creating the illusion of movement.",
+   widget:"secret",
+   dos:["Play any Flappy Bird clone and watch the bird’s left-right position.","It never changes. Only its height does.","Everything else slides past it."],
+   vids:[{v:0,title:"The bird stays still",cap:"Fig 1: The secret behind Flappy Bird's movement"}],
+   tr:"The Secret of a flying bird with Flappy Bird is while it looks like the bird is flying, it's actually flapping along through a wall of pipes. The bird is not actually flying - the bird stays completely still and the pipes move across the screen.",
+   tipT:"Game design trick", tip:"This is a common technique in 2D games! Instead of moving the player through a level, move the level past the player. It's simpler and more efficient.",
+   task:"In the demo in the lesson, freeze the pipes and see what the bird is really doing.",
+   done:s=>s.f.secret, hint:s=>["secw","Press the Freeze the pipes button in the demo."],
+   quiz:{q:"In Flappy Bird, what actually moves across the screen?",o:["The bird","The pipes","The camera","Nothing"],a:1,why:"The bird only goes up and down. The pipes slide from right to left."} },
+
+ { title:"Creating the Pipe Parent Object", short:"Parent", lede:"Setting up the pipe hierarchy.",
+   idea:"We are going to make pipes spawn, move across the screen, and delete themselves when they leave it. First we build the thing we want to spawn. Create a new empty GameObject called <b>Pipe</b> and put it exactly on the bird for now, to get the sizing right.",
+   dos:["Right-click an empty area of the <span class='ui'>Hierarchy</span> → <span class='ui'>Create Empty</span>.","Rename it <span class='ui'>Pipe</span>.","Set its Position to <span class='ui'>X 0, Y 0</span>, the same as the bird."],
+   vids:[{v:1,title:"Create the Pipe object",cap:"Fig 2: Creating the pipe parent GameObject"}],
+   tr:"In step three we are going to make a pipe spawn, move across the screen and then delete themselves when they disappear from the screen. We will start by making the object we want to spawn - this will be two pipes which move across the screen from left to right.",
+   tipT:"Pro tip", tip:"Building the pipe on top of the bird lets you judge the gap against the bird’s real size. We move it away later.",
+   task:"Create an empty GameObject, name it Pipe, and leave it at Position (0, 0).",
+   done:s=>{ const p = pipeOf(s); return !!p && p.x===0 && p.y===0; },
+   hint:s=>{ const p = pipeOf(s); if (p) return ["px","Set the Pipe’s Position X and Y to 0."]; const g = s.objs.find(o=>o.parent===null); return !g ? ["hier","Right-click in the Hierarchy (or press its + button) and choose Create Empty."] : s.sel!==g.id ? ["row-"+g.id,"Select the new object."] : ["nm","Type Pipe in the name box and press Enter."]; },
+   quiz:{q:"Why do we first place the Pipe exactly on the bird?",o:["So the bird crashes","To get the sizing right","Unity requires it","To hide the bird"],a:1,why:"With the bird in the middle you can see how big the gap needs to be."} },
+
+ { title:"Creating Child Objects (Top Pipe)", short:"Child", lede:"Parent-child hierarchy explained.",
+   idea:"Inside the Pipe parent, create another GameObject called <b>Top Pipe</b>. This is a <b>child</b> of the parent. By nesting objects this way we can move all the pipes at once, just by moving the parent.",
+   dos:["Right-click <span class='ui'>Pipe</span> in the Hierarchy → <span class='ui'>Create Empty</span>.","The new object appears indented under Pipe: it is a child.","Rename it <span class='ui'>Top Pipe</span>."],
+   vids:[{v:2,title:"Create the Top Pipe child",cap:"Fig 3: Creating the Top Pipe child object"},{v:3,title:"Create the Bottom Pipe child",cap:"Fig 4: Creating the Bottom Pipe child object"}],
+   tr:"Let's make another game object called Pipe, put it exactly on the bird for now to get the sizing right. Then we will make another object within this one called Top Pipe - this is a child of the first game object parent. This way we can nest multiple game objects and move all of them at once just by moving the parent.",
+   tipT:"Parent-child benefits", tip:"When you move, rotate, or scale a parent object, all children move with it. The parent acts as a pivot point for the entire group!",
+   task:"Create an empty child inside Pipe and name it Top Pipe.",
+   done:s=>!!topOf(s),
+   hint:s=>{ const p = pipeOf(s); if (!p) return ["bCatch","Create the Pipe parent first (Step 2), or press Catch me up."]; const c = s.objs.find(o=>o.parent===p.id); return !c ? ["row-"+p.id,"Right-click Pipe and choose Create Empty (or select Pipe and press the ↳+ button)."] : s.sel!==c.id ? ["row-"+c.id,"Select the child object."] : ["nm","Type Top Pipe in the name box and press Enter."]; },
+   quiz:{q:"You move a parent object. What happens to its children?",o:["Nothing","They move with it","They are deleted","They move the opposite way"],a:1,why:"A child’s position is measured from its parent, so it follows the parent everywhere."} },
+
+ { title:"Adding Components to the Pipe", short:"Components", lede:"Sprite Renderer and Box Collider.",
+   idea:"Just like the bird, add a <b>Sprite Renderer</b> for the pipe image. But this time add a <b>Box Collider 2D</b> (not Circle!) because pipes are rectangular. We don’t need a Rigidbody2D, since pipes are not affected by physics.",
+   feats:[["Sprite Renderer","Makes the pipe visible by displaying the pipe image"],["Box Collider 2D","Rectangular collision shape - perfect for pipes!"],["No Rigidbody2D needed","Pipes don't need gravity - they move via script only"]],
+   dos:["Select <span class='ui'>Top Pipe</span>.","<span class='ui'>Add Component</span> → <span class='ui'>Sprite Renderer</span>, then put the pipe image in its <span class='ui'>Sprite</span> field.","<span class='ui'>Add Component</span> → <span class='ui'>Box Collider 2D</span>."],
+   vids:[],
+   tr:"Let's repeat what we did for the bird - add Sprite Renderer for the pipe image and add a collider, a Box Collider 2D this time and not Circle Collider. And we don't need a Rigidbody because it is not going to be affected by physics.",
+   tipT:"Pro tip", tip:"Match the collider to the shape of the picture: a circle for the round bird, a box for the straight pipe.",
+   task:"Give Top Pipe a Sprite Renderer showing the pipe image, and a Box Collider 2D.",
+   done:s=>{ const t = topOf(s); return !!t && t.sprite==="pipe" && t.box; },
+   hint:s=>{ const t = topOf(s); if (!t) return ["bCatch","Create the Top Pipe first, or press Catch me up."]; if (s.sel!==t.id) return ["row-"+t.id,"Select Top Pipe."]; if (t.sprite===null) return ["addc","Click Add Component and choose Sprite Renderer."]; if (t.sprite!=="pipe") return ["sprite-slot","Click the Sprite field and choose pipe (or drag pipe.png onto it)."]; return ["addc","Click Add Component and choose Box Collider 2D."]; },
+   quiz:{q:"Which collider suits a pipe?",o:["Circle Collider 2D","Box Collider 2D","No collider","Rigidbody 2D"],a:1,why:"Pipes are rectangular, so a box fits them."} },
+
+ { title:"Positioning the Top Pipe", short:"Position", lede:"Move it above the bird.",
+   idea:"After adding the components, move the Top Pipe up above the bird. Keep the <b>X position at zero</b> so both pipes stay lined up. That keeps the gap centred on the parent’s position.",
+   dos:["Select <span class='ui'>Top Pipe</span>.","In the Transform, raise <span class='ui'>Position Y</span> until the pipe’s end sits above the bird.","Leave <span class='ui'>Position X</span> at 0."],
+   vids:[],
+   tr:"We can then move it up above the bird but keep the X position as zero.",
+   tipT:"Pro tip", tip:"A child’s Position is measured from its parent. Y = 5 means “5 units above the Pipe object”, wherever the Pipe is.",
+   task:"Move Top Pipe above the bird: Position X = 0 and Y between 4.5 and 7 (try 5).",
+   done:s=>{ const t = topOf(s); return !!t && t.x===0 && t.y>=4.5 && t.y<=7; },
+   hint:s=>{ const t = topOf(s); if (!t) return ["bCatch","Create the Top Pipe first, or press Catch me up."]; if (s.sel!==t.id) return ["row-"+t.id,"Select Top Pipe."]; return t.x!==0 ? ["px","Set Position X back to 0."] : ["py","Type 5 in Position Y."]; },
+   quiz:{q:"What should the Top Pipe’s X position be?",o:["0","5","-1","The same as its Y"],a:0,why:"Both pipes keep X at 0 so they stay exactly above and below each other."} },
+
+ { title:"Creating the Bottom Pipe", short:"Bottom", lede:"Duplicate and flip.",
+   idea:"<b>Duplicate</b> the Top Pipe (Ctrl+D), rename it “Bottom Pipe”, and flip it upside down by changing its <b>Y Scale to -1</b>. Then move it below the bird. Now you have a complete pipe pair!",
+   dos:["Select <span class='ui'>Top Pipe</span> and press <kbd>Ctrl+D</kbd> (Mac: <kbd>Cmd+D</kbd>).","Rename the copy <span class='ui'>Bottom Pipe</span>.","Set <span class='ui'>Scale Y</span> to <span class='ui'>-1</span>.","Set <span class='ui'>Position Y</span> to a negative number so it sits below the bird."],
+   vids:[],
+   tr:"Finally we can duplicate this whole Top Pipe object, call it Bottom Pipe and flip it upside down by changing the Y scale to minus 1. Then move it down below the bird.",
+   tipT:"Flip trick: Y Scale = -1", tip:"Setting Y Scale to -1 flips the sprite vertically. This is much easier than rotating 180 degrees or creating a separate upside-down image!",
+   task:"Duplicate Top Pipe, name the copy Bottom Pipe, set Scale Y to -1 and Position Y between -7 and -4.5 (try -5).",
+   done:s=>{ const b = botOf(s); return !!b && b.sprite==="pipe" && b.sy===-1 && b.x===0 && b.y<=-4.5 && b.y>=-7; },
+   hint:s=>{ const t = topOf(s), b = botOf(s), p = pipeOf(s); if (!t && !b) return ["bCatch","Build the Top Pipe first, or press Catch me up."];
+     if (!b) { const c = p && s.objs.find(o=>o.parent===p.id && o!==t); if (!c) return s.sel!==t.id ? ["row-"+t.id,"Select Top Pipe."] : ["hdup","Press Ctrl+D, or the ⧉ button, to duplicate it."]; return s.sel!==c.id ? ["row-"+c.id,"Select the copy."] : ["nm","Rename the copy Bottom Pipe."]; }
+     if (s.sel!==b.id) return ["row-"+b.id,"Select Bottom Pipe."]; if (b.sy!==-1) return ["sy","Type -1 in Scale Y."]; return ["py","Type -5 in Position Y."]; },
+   quiz:{q:"What does setting Scale Y to -1 do?",o:["Deletes the object","Flips it upside down","Makes it invisible","Halves its height"],a:1,why:"A negative scale mirrors the sprite on that axis."} },
+
+ { title:"Testing Parent-Child Movement", short:"Test", lede:"See the hierarchy in action.",
+   idea:"Now test the parent-child relationship. When you move, scale, or rotate the <b>Pipe parent</b>, both the Top Pipe and the Bottom Pipe go with it. The parent acts as the pivot point.",
+   dos:["Select the parent <span class='ui'>Pipe</span>, not a child.","Change its Position X: both pipes slide together.","Try Rotation Z and Scale too, then put them back."],
+   vids:[{v:4,title:"Both pipes follow the parent",cap:"Fig 7: Both pipes moving together with the parent"}],
+   tr:"As you can see, if we mess with the Pipe parent's game object, both pipes move and scale and of course rotate along with it, with the parent as the pivot point.",
+   tipT:"Pro tip", tip:"This is why the movement script goes on the parent: one script moves the whole pair.",
+   task:"Select the parent Pipe and change its Position, Rotation or Scale. Watch both pipes follow.",
+   done:s=>s.f.parentMoved,
+   hint:s=>{ const p = pipeOf(s); if (!p || !topOf(s) || !botOf(s)) return ["bCatch","You need the Pipe with both children first. Press Catch me up."]; return s.sel!==p.id ? ["row-"+p.id,"Select the parent Pipe."] : ["px","Change Position X, for example to 4."]; },
+   quiz:{q:"You rotate the parent Pipe. Around which point do the two pipes turn?",o:["The bird","The camera","The parent’s position","Each pipe’s own centre"],a:2,why:"The parent is the pivot point for the whole group."} },
+
+ { title:"Creating the Pipe Script", short:"Script", lede:"Add movement logic.",
+   idea:"Add a new script to the Pipe <b>parent</b> object. Create a <span class='ui'>public float moveSpeed</span> variable with a default value. It appears in the Inspector and controls how fast the pipes move.",
+   code:`public class PipeMoveScript : MonoBehaviour\n{\n    // Default value of 10 - adjustable in Inspector\n    public float moveSpeed = 10;\n\n    void Start()  { }\n\n    void Update() { }\n}`,
+   dos:["Select the parent <span class='ui'>Pipe</span> → <span class='ui'>Add Component</span> → type <span class='ui'>PipeMoveScript</span> → <span class='ui'>New script</span>.","Open the script and type the <span class='ui'>moveSpeed</span> line at the top of the class.","Save. A <span class='ui'>Move Speed</span> field showing 10 appears in the Inspector."],
+   vids:[{v:5,title:"Create the pipe script",cap:"Fig 8: Creating the pipe movement script"}],
+   tr:"So let's add a script to this parent object to make it move across the screen. Once we add the script, we will start by creating a variable for move speed. If we give a raw number here it will fill this as the default value in Unity, but we can always change it there later.",
+   tipT:"Pro tip", tip:"The number after the = is only the starting value. Once the field shows in the Inspector, the Inspector’s number is the one Unity uses.",
+   task:"Add a new script named PipeMoveScript to the parent Pipe, declare public float moveSpeed = 10; and Save.",
+   done:s=>{ const p = pipeOf(s); return !!p && p.script && s.script==="PipeMoveScript" && s.saved.A!==null; },
+   hint:s=>{ const p = pipeOf(s); if (!p) return ["bCatch","Build the Pipe first, or press Catch me up."];
+     if (!s.script) return s.tab!=="unity" ? ["pt-unity","Open the Unity tab."] : s.sel!==p.id ? ["row-"+p.id,"Select the parent Pipe."] : ["addc","Click Add Component, type PipeMoveScript, then Create and Add."];
+     if (s.script!=="PipeMoveScript") return ["bCatch","The script is named “"+s.script+"”. Remove it with ⋮ and create one named exactly PipeMoveScript, or press Catch me up."];
+     if (!p.script) return ["addc","The script exists but is not on the Pipe. Select Pipe, Add Component, PipeMoveScript."];
+     return s.tab!=="code" ? ["pt-code","Open the PipeMoveScript.cs tab."] : lineOK("A") ? ["save","The line is right. Press Save."] : ["slot-A","Type this at the top of the class:  "+LINE.A]; },
+   quiz:{q:"In “public float moveSpeed = 10;”, what is the 10?",o:["The pipe’s width","The default value, which you can change later in the Inspector","The number of pipes","A line number"],a:1,why:"A raw number here fills in the default value in Unity."} },
+
+ { title:"Vector3 vs Vector2", short:"Vector3", lede:"Why we need three dimensions.",
+   idea:"For this movement we use <b>Vector3</b> instead of Vector2, because the Transform has three numbers: X, Y and Z. Even in a 2D game, Unity is fundamentally a 3D engine, so Transform.position needs a Vector3.",
+   feats:[["Vector2 (X, Y)","Used for <span class='ui'>Rigidbody2D.velocity</span> - physics calculations only need 2D coordinates."],["Vector3 (X, Y, Z)","Used for <span class='ui'>Transform.position</span> - Unity's 3D engine requires all three axes."]],
+   widget:"match",
+   dos:["Select any object and look at its Transform.","Count the numbers in Position: X, Y and Z.","Three numbers means Vector3."],
+   vids:[{v:6,title:"Why Vector3?",cap:"Fig 9: Understanding Vector3 for Transform movement"}],
+   tr:"This time we're going to have to use a Vector3 instead of a Vector2 because the Transform has three numbers - X, Y, and Z. Even though we are making our game in 2D, Unity is still fundamentally a 3D engine.",
+   tipT:"Pro tip", tip:"Vector3.left is short for (-1, 0, 0): one step left, no change up or down, no change in depth.",
+   task:"In the matching exercise in the lesson, pick the right vector type for each line.",
+   done:s=>s.f.m1&&s.f.m2, hint:s=>["v3w","Velocity uses two numbers. Position uses three."],
+   quiz:{q:"Why does transform.position need a Vector3?",o:["Because the Transform has three numbers: X, Y and Z","Because 3 is bigger than 2","Because pipes are 3D models","It does not; Vector2 works"],a:0,why:"Unity is a 3D engine underneath, even for 2D games."} },
+
+ { title:"Writing the Movement Code", short:"Move", lede:"Making pipes move left.",
+   idea:"In Update we take the current position and <b>add</b> to it, using <span class='ui'>Vector3.left * moveSpeed</span>. That moves the object left every frame.",
+   code:`public float moveSpeed = 10;\n\nvoid Update()\n{\n    // Move left every frame\n    // current position = current position + left direction * speed\n    transform.position = transform.position + (Vector3.left * moveSpeed);\n}`,
+   note:"This line adds <b>moveSpeed units on every frame</b>. At 10 that is very fast: the pipes can cross the screen in a blink. If that happens, lower Move Speed in the Inspector.",
+   dos:["Inside <span class='ui'>Update()</span>, type the line shown above. Don’t forget the <span class='ui'>=</span> sign.","Save and press Play.","Tune <span class='ui'>Move Speed</span> in the Inspector until the pipes glide."],
+   vids:[{v:7,title:"The pipes move",cap:"Fig 10: Pipes moving smoothly across the screen!"}],
+   tr:"We will take the current transform.position and then equals - don't forget the sign equals - and we want to add to its current position. So write transform.position again (that means current position), plus Vector3.left times moveSpeed. That way the game object will move on the left side.",
+   tipT:"Success!", tip:"Your pipes now move smoothly from right to left across the screen! This is exactly what we want for the Flappy Bird obstacles.",
+   task:"Type the movement line in Update(), Save, and press Play. If the pipes vanish in a blink, lower Move Speed in the Inspector (try 0.05) and play again until they glide.",
+   done:s=>s.f.glide,
+   hint:s=>{ const p = pipeOf(s); if (!p || !p.script || s.saved.A===null) return ["bCatch","The Pipe needs its script and moveSpeed first. Press Catch me up."];
+     if (!s.saved.B) return s.tab!=="code" ? ["pt-code","Open the PipeMoveScript.cs tab."] : lineOK("B") ? ["save","The line is right. Press Save."] : ["slot-B","Type this inside Update():  "+LINE.B];
+     if (s.tab!=="unity") return ["pt-unity","Saved. Open the Unity tab."]; if (s.playing) return ["play","Press Stop."];
+     if (s.f.fast && !(s.speed<=0.3)) return s.sel!==p.id ? ["row-"+p.id,"Select the parent Pipe."] : ["speedin","Type 0.05 in Move Speed, then press Play again."];
+     return ["play","Press Play."]; },
+   quiz:{q:"Each frame we add Vector3.left * moveSpeed to the position. Which way does the object go?",o:["Up","Right","Left","It stays still"],a:2,why:"Vector3.left points left; multiplying by moveSpeed sets how far each step is."} }
+];
+
+/* ------------------------------------------------------------------ state */
+const KEY = "mac280-obstacles-practice-v1";
+const fresh = () => ({objs:[], nid:1, sel:null, view:"scene", tab:"unity", playing:false, script:"", slots:{A:"",B:""}, saved:{A:null,B:null}, dirty:false, speed:0, speedSet:false,
+                      f:{secret:false,parentMoved:false,m1:false,m2:false,fast:false,glide:false}});
+let S = fresh(), step = 0, done = new Set(), answered = {};
+let ui = {msg:"Welcome. Last lecture’s Bird is in the scene at (0, 0).", err:false, fb:"", fbc:"", add:false, ctx:null, pick:false, cm:null, frozen:false, mw:{}};
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { S = Object.assign(fresh(), d.S, {playing:false}); S.f = Object.assign(fresh().f, (d.S||{}).f); S.slots = Object.assign({A:"",B:""}, (d.S||{}).slots); S.saved = Object.assign({A:null,B:null}, (d.S||{}).saved);
+  step = Math.min(N-1, d.step|0); done = new Set(d.done||[]); answered = d.answered||{}; } } catch(e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({S, step, done:[...done], answered})); } catch(e) {} }
+const $ = id => document.getElementById(id);
+const obj = id => S.objs.find(o => o.id===id);
+
+/* ------------------------------------------------------------------ the "compiler" */
+const RX = { A:/^public\s+float\s+moveSpeed\s*(?:=\s*(\d+(?:\.\d+)?)([fF]?)\s*)?;$/,
+             B:/^transform\.position\s*(?:\+=|=\s*transform\.position\s*\+)\s*\(?\s*Vector3\.left\s*\*\s*moveSpeed\s*(\*\s*Time\.deltaTime\s*)?\)?\s*(\*\s*Time\.deltaTime\s*)?;$/ };
+function parseSlot(k, text){ const t = text.trim(); if (!t) return null; const m = RX[k].exec(t); if (!m) return {bad:true};
+  if (k==="A") { if (m[1] && m[1].includes(".") && !m[2]) return {bad:true, f:true}; return {def: m[1] ? parseFloat(m[1]) : 0}; }
+  return {dt: !!(m[1]||m[2])}; }
+const lineOK = k => { const r = parseSlot(k, S.slots[k]); return !!r && !r.bad; };
+function diagnose(k, text){
+  const t = text.trim();
+  if (!t.endsWith(";")) return "Every statement ends with a semicolon ;";
+  if (k==="A") { const r = parseSlot("A", t); if (r && r.f) return "A decimal number for a float needs an f at the end, like 0.05f.";
+    if (!/^public\b/.test(t)) return "Start with public so it appears in the Inspector.";
+    if (!/\bfloat\b/.test(t)) return "The type is float, all in small letters.";
+    if (!/\bmoveSpeed\b/.test(t)) return "Name it moveSpeed: small m, capital S.";
+    if (/==/.test(t)) return "Use a single = to give the starting value.";
+    return "Expected:  " + LINE.A; }
+  if (/Vector2/.test(t)) return "The Transform has X, Y and Z, so it needs Vector3, not Vector2.";
+  if (/^Transform\./.test(t)) return "Here transform starts with a small t: it means “this object’s Transform”.";
+  if (!/^transform\.position/.test(t)) return "Start with transform.position";
+  if (/==/.test(t)) return "Use a single = here: you are giving the position a new value.";
+  if (!/=/.test(t)) return "Don’t forget the = sign after transform.position";
+  if (!/\+=/.test(t) && (t.match(/transform\.position/g)||[]).length < 2) return "Write transform.position again after the =. It means “the current position”, and we add to it.";
+  if (!/\+/.test(t)) return "Add to the current position with +";
+  if (!/Vector3\.left/.test(t)) return "Use Vector3.left for the direction (capital V).";
+  if (!/\bmoveSpeed\b/.test(t)) return "Multiply by moveSpeed, spelled exactly like the variable.";
+  return "Expected:  " + LINE.B;
+}
+function compile(){
+  const a = parseSlot("A", S.slots.A), b = parseSlot("B", S.slots.B);
+  if (a && a.bad) return {err:"Error in the moveSpeed line. " + diagnose("A", S.slots.A)};
+  if (b && b.bad) return {err:"Error in the movement line. " + diagnose("B", S.slots.B)};
+  if (b && !a) return {err:"error CS0103: The name 'moveSpeed' does not exist in the current context. Declare it first (Step 8)."};
+  return {saved:{A:a ? a.def : null, B:b ? {dt:b.dt} : null}};
+}
+function doSave(){
+  const c = compile();
+  if (c.err) { ui.fb = c.err + " Unity keeps using the last version that worked."; ui.fbc = "err"; ui.msg = "Compile error in " + S.script + ".cs. Fix it before pressing Play."; ui.err = true; }
+  else { if (c.saved.A!==null && !S.speedSet) S.speed = c.saved.A; S.saved = c.saved; S.dirty = false; ui.fb = "Saved. Unity recompiled the script. Open the Unity tab to test it."; ui.fbc = "ok"; ui.msg = S.script + ".cs saved and compiled."; ui.err = false; }
+  refresh();
+}
+
+/* ------------------------------------------------------------------ lesson rendering */
+function renderRail(){
+  $("rail").innerHTML = STEPS.map((s,i)=>`<button class="pip ${i===step?"on":""} ${done.has(i)?"done":""}" data-go="${i}" ${i===step?'aria-current="step"':""}>
+    <span class="n">${done.has(i)?"✓":i+1}</span><span class="t">${s.short}</span></button>`).join("");
+  $("count").textContent = done.size; $("bar").style.width = (done.size/N*100)+"%";
+}
+function secretWidget(){
+  return `<div class="widget" id="secw"><div class="secret ${ui.frozen?"frozen":""}"><div class="pp a"></div><div class="pp b"></div><div class="pp c"></div><img src="${BIRD}" alt="The bird, bobbing in place"></div>
+    <div style="flex:1;min-width:200px"><button class="wbtn" data-secret="1">${ui.frozen?"Let the pipes move again":"Freeze the pipes"}</button>
+    <p style="margin-top:10px;font-size:15px;color:var(--soft)">${ui.frozen?"Pipes frozen. The bird is not travelling anywhere: it only bobs up and down in one spot.":"It looks like the bird is flying to the right. Is it?"}</p></div></div>`;
+}
+function matchWidget(){
+  const row = (id, code, right) => `<div class="mr"><code>${code}</code>${["Vector2","Vector3"].map(v=>`<button data-m="${id}" data-v="${v}" class="${ui.mw[id]===v?(v===right?"right":"wrong"):""}">${v}</button>`).join("")}</div>`;
+  return `<div class="widget" id="v3w"><div class="match">${row("m1","myRigidBody.velocity = ?","Vector2")}${row("m2","transform.position = ?","Vector3")}</div></div>`;
+}
+function renderLesson(){
+  const s = STEPS[step], q = s.quiz, ans = answered[step];
+  const trans = s.tr ? `<details class="tr"><summary>Read what is said in the video</summary><p>“${esc(s.tr)}”</p></details>` : "";
+  $("lesson").innerHTML = `
+    <p class="kicker">Step ${step+1} of ${N}</p><h2>${esc(s.title)}</h2><p class="lede">${s.lede}</p>
+    <div class="finish ${done.size===N&&step===N-1?"on":""}"><h3>Tutorial complete!</h3>
+      <p>Great work! You've learned how to create pipe obstacles that move across the screen. You now understand parent-child hierarchies, Box Colliders, and Vector3 movement. Summary:</p>
+      <ol><li>The bird stays still - pipes create the illusion of flight</li><li>Create a parent Pipe object with Top/Bottom children</li><li>Add Sprite Renderer and Box Collider 2D to pipes</li><li>Flip bottom pipe with Y Scale = -1</li><li>Use Vector3 for Transform.position movement</li><li>Add to current position with Vector3.left * speed</li></ol></div>
+    <section class="blk"><h3><span class="tag">Idea</span>What is going on</h3><p>${s.idea}</p>
+      ${s.feats?`<ul class="feats" style="margin-top:12px">${s.feats.map(f=>`<li><b>${f[0]}</b>${f[1]}</li>`).join("")}</ul>`:""}
+      ${s.widget==="secret"?secretWidget():s.widget==="match"?matchWidget():""}${s.vids.length?"":trans}</section>
+    ${s.code?`<section class="blk"><h3><span class="tag">Code</span>PipeMoveScript.cs</h3><pre class="code">${hl(s.code)}</pre>${s.note?`<p style="margin-top:10px;font-size:15px;color:var(--soft)">${s.note}</p>`:""}</section>`:""}
+    ${s.vids.length?`<section class="blk"><h3><span class="tag watch">Watch</span>${s.vids.length>1?"Two short clips":"Short clip"}</h3>
+      <div class="vids">${s.vids.map((v,i)=>`<div class="vid"><figure><div class="frame" id="frame${i}">
+        <button class="poster" data-play="${i}" aria-label="Play video: ${esc(v.title)}"><span><span class="play"></span><strong>${esc(v.title)}</strong><span>Click to play here</span></span></button></div>
+        <figcaption><span>${esc(v.cap)}</span><button data-replay="${i}">Restart clip</button></figcaption></figure></div>`).join("")}</div>${trans}</section>`:""}
+    <section class="blk"><h3><span class="tag do">Do</span>In your own Unity project</h3><ol class="dos">${s.dos.map(d=>`<li><span>${d}</span></li>`).join("")}</ol></section>
+    <div class="tip"><b>${esc(s.tipT)}</b>${esc(s.tip)}</div>
+    <section class="blk"><h3><span class="tag check">Check</span>Quick question</h3><p><b>${esc(q.q)}</b></p>
+      <div class="opts">${q.o.map((o,i)=>`<button class="opt ${ans===q.a&&i===q.a?"right":""}" data-opt="${i}">${esc(o)}</button>`).join("")}</div>
+      <p class="why" id="why" aria-live="polite">${ans===q.a?"Correct. "+esc(q.why):""}</p></section>
+    <div class="nav"><button class="btn ghost" data-nav="-1" ${step===0?"disabled":""}>← Previous</button>
+      <small>Step ${step+1} of ${N}</small>
+      <button class="btn" data-nav="1" ${step===N-1?"disabled":""}>Next →</button></div>`;
+}
+function playVideo(i){
+  const v = STEPS[step].vids[i], src = V[v.v] + (V[v.v].includes("?") ? "&" : "?") + "autoplay=1";
+  $("frame"+i).innerHTML = `<iframe src="${esc(src)}" title="${esc(v.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+}
+function go(n){ if (S.playing) stop(); step = Math.max(0, Math.min(N-1, n)); closeMenus(); ui.fb = ""; $("hintline").textContent = ""; renderAll(); save(); window.scrollTo({top:0}); }
+const closeMenus = () => { ui.add = false; ui.ctx = null; ui.pick = false; ui.cm = null; };
+
+/* ------------------------------------------------------------------ practice: code tab */
+const INTRO = {A:7, B:9}, HOLD = {A:"declare moveSpeed here", B:"type the movement line here"};
+const showSlot = k => step >= INTRO[k] || S.slots[k].trim() !== "";
+function renderCode(){
+  if (!S.script) { $("pane").innerHTML = `<div class="ed" style="display:grid;place-items:center;text-align:center;padding:30px;font-family:var(--body);color:#B8B8B8">No script yet.<br>In the Unity tab, select the Pipe and use Add Component to create PipeMoveScript.</div>`; return; }
+  let n = 0; const L = [];
+  const line = t => L.push(`<div class="ln"><span class="no">${++n}</span><span class="tx">${hl(t)}</span></div>`);
+  const slot = (k, ind) => { if (!showSlot(k)) return line(""); const r = parseSlot(k, S.slots[k]);
+    L.push(`<div class="ln slot ${INTRO[k]===step?"cur":""} ${r?(r.bad?"bad":"good"):""}" id="wrap-${k}"><span class="no">${++n}</span><span class="tx"><span class="ind">${ind}</span><input id="slot-${k}" data-slot="${k}" value="${esc(S.slots[k])}" placeholder="// ${HOLD[k]}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${HOLD[k]}"></span></div>`); };
+  line("using UnityEngine;"); line(""); line("public class " + S.script + " : MonoBehaviour"); line("{"); slot("A","    "); line("");
+  line("    void Start()"); line("    {"); line("    }"); line(""); line("    void Update()"); line("    {"); slot("B","        "); line("    }"); line("}");
+  $("pane").innerHTML = `<div class="ed" id="ed">${L.join("")}</div><div class="edbar"><button id="save" data-act="save">Save (Ctrl+S)</button><span class="fb ${ui.fbc}" id="fb" aria-live="polite">${esc(ui.fb || (INTRO.A===step||INTRO.B===step ? "Type in the yellow box, then press Save." : "Nothing to type in this step."))}</span></div>`;
+}
+
+/* ------------------------------------------------------------------ practice: Unity tab */
+const num = (id, label, v, step) => `<input type="number" id="${id}" aria-label="${label}" step="${step||0.5}" value="${v}">`;
+const ro = (l,v) => `<div class="f"><span>${l}</span><div class="v"><span class="n">${v}</span></div></div>`;
+const head = (name,c) => `<b>${name}<button data-act="cm" data-c="${c}" aria-label="${name} menu">⋮</button></b>${ui.cm===c?`<div class="pop"><button data-act="rm" data-c="${c}">Remove Component</button></div>`:""}`;
+function nodeHTML(o){
+  const kids = S.objs.filter(c => c.parent===o.id).map(nodeHTML).join(""), sel = S.sel===o.id;
+  const vis = o.sprite==="pipe" ? `<div class="psp"></div>` : o.sprite==="bird" ? `<img class="bsp" src="${BIRD}" alt="">` : (sel && S.view==="scene" && !S.playing ? `<div class="dotg"></div>` : "");
+  return `<div class="wobj ${sel&&S.view==="scene"&&!S.playing?"selo":""}" id="o-${o.id}" style="left:${o.x*U}px;top:${-o.y*U}px;transform:rotate(${-o.rot}deg) scale(${o.sx},${o.sy})">${vis}${o.box&&S.view==="scene"?'<div class="boxc"></div>':""}${kids}</div>`;
+}
+function addList(q){
+  q = q.trim(); const l = q.toLowerCase();
+  const items = [["Box Collider 2D","addbox"],["Circle Collider 2D","addcircle"],["Rigidbody 2D","addrb"],["Sprite Renderer","addsr"]].concat(S.script ? [[S.script+" (Script)","addscript"]] : []).filter(i => i[0].toLowerCase().includes(l));
+  return items.map(i=>`<button data-act="${i[1]}">${esc(i[0])}</button>`).join("") + (l && !S.script ? `<div class="cap">New script</div><div class="mk"><button data-act="mkscript" data-n="${esc(q)}">Create and Add “${esc(q)}”</button></div>` : (!S.script ? `<div class="cap">Type a name above to make a new script</div>` : ""));
+}
+function renderUnityTab(){
+  const o = typeof S.sel==="number" ? obj(S.sel) : null;
+  let insp = `<div class="empty">Select an object in the Hierarchy to see its components here.</div>`;
+  if (S.sel==="cam") insp = `<div class="nm"><input value="Main Camera" disabled aria-label="Name"></div><div class="comp"><b>Transform</b></div><div class="comp"><b>Camera</b>${ro("Size",5)}</div>`;
+  if (S.sel==="bird") insp = `<div class="nm"><input value="Bird" disabled aria-label="Name"></div><div class="comp"><b>Transform</b>${ro("Position","X 0   Y 0   Z 0")}</div><div class="comp"><b>Sprite Renderer</b></div><div class="comp"><b>Rigidbody 2D</b></div><div class="comp"><b>Circle Collider 2D</b></div><div class="comp"><b>Bird Script (Script)</b></div>`;
+  if (o) insp = `<div class="nm"><input id="nm" value="${esc(o.name)}" aria-label="Object name" maxlength="24"></div>
+     <div class="comp"><b>Transform</b>
+       <div class="f"><span>Position</span><div class="v">${num("px","Position X",o.x)}${num("py","Position Y",o.y)}<span class="n">0</span></div></div>
+       <div class="f"><span>Rotation</span><div class="v"><span class="n">0</span><span class="n">0</span>${num("rz","Rotation Z",o.rot,15)}</div></div>
+       <div class="f"><span>Scale</span><div class="v">${num("sx","Scale X",o.sx)}${num("sy","Scale Y",o.sy)}<span class="n">1</span></div></div></div>
+     ${o.sprite!==null?`<div class="comp">${head("Sprite Renderer","sr")}<div class="f"><span>Sprite</span><div class="v"><button class="slot ${o.sprite?"full":""}" id="sprite-slot" data-act="spick">${o.sprite||"None (Sprite)"}</button></div></div>
+        ${ui.pick?`<div class="pop" style="position:relative;right:0;top:0;margin-top:2px"><button data-act="setsp" data-s="">None</button><button data-act="setsp" data-s="bird">bird</button><button data-act="setsp" data-s="pipe">pipe</button></div>`:""}</div>`:""}
+     ${o.box?`<div class="comp">${head("Box Collider 2D","box")}${ro("Is Trigger","off")}</div>`:""}
+     ${o.script?`<div class="comp">${head(esc(S.script)+" (Script)","script")}${S.saved.A!==null?`<div class="f"><span>Move Speed</span><div class="v"><input type="number" id="speedin" aria-label="Move Speed" min="0" step="0.05" value="${S.speed}"></div></div>`:`<p class="practice-note" style="padding:4px 0">No fields yet.</p>`}</div>`:""}
+     <button class="addc" id="addc" data-act="add">Add Component</button>`;
+  const rows = S.objs.filter(r => r.parent===null).map(r => `<button class="row ${S.sel===r.id?"sel":""}" id="row-${r.id}" data-act="sel" data-s="${r.id}">${S.objs.some(c=>c.parent===r.id)?"▾ ":""}${esc(r.name)}</button>` +
+      S.objs.filter(c => c.parent===r.id).map(c => `<button class="row child ${S.sel===c.id?"sel":""}" id="row-${c.id}" data-act="sel" data-s="${c.id}">${esc(c.name)}</button>`).join("")).join("");
+  const ctxItems = ui.ctx ? (ui.ctx.on!=null ? [["Create Empty"+(obj(ui.ctx.on)&&obj(ui.ctx.on).parent===null?" (child)":""),"ctx-create"],["Duplicate","ctx-dup"],["Delete","ctx-del"]] : [["Create Empty","ctx-create"]]) : [];
+  $("pane").innerHTML = `<div class="unity phys ${S.playing?"playing":""}" id="unity">
+    <div class="mbar"><button>File</button><button>Edit</button><button>Assets</button><button>GameObject</button><button>Component</button><button>Window</button><button>Help</button></div>
+    <div class="playbar"><button id="play" data-act="play" class="${S.playing?"on":""}" aria-label="${S.playing?"Stop":"Play"}">${S.playing?"■":"▶"}</button><button disabled aria-label="Pause">❚❚</button><button disabled aria-label="Step">▶❚</button></div>
+    <div class="pan" id="hier"><div class="ph">Hierarchy <span class="hb"><button data-act="hadd" title="Create Empty" aria-label="Create Empty">+</button><button data-act="hchild" title="Create Empty Child" aria-label="Create Empty Child" ${o&&o.parent===null?"":"disabled"}>↳+</button><button id="hdup" data-act="hdup" title="Duplicate (Ctrl+D)" aria-label="Duplicate" ${o?"":"disabled"}>⧉</button></span></div>
+      <div class="rows"><div class="row scene">▾ SampleScene</div>
+        <button class="row fixed ${S.sel==="cam"?"sel":""}" data-act="sel" data-s="cam">Main Camera</button>
+        <button class="row fixed ${S.sel==="bird"?"sel":""}" data-act="sel" data-s="bird">Bird</button>${rows}</div></div>
+    <div class="pan view"><div class="tabs"><button data-act="view" data-v="scene" class="${S.view==="scene"?"on":""}"># Scene</button><button data-act="view" data-v="game" class="${S.view==="game"?"on":""}">▣ Game</button></div>
+      <div class="tools">${S.playing?`<b style="color:#8FD0FF">Play mode</b>`:(S.view==="game"?"Full HD (1920x1080)":"Shaded • 2D")}</div>
+      <div class="stagewrap"><div class="pstage ${S.view}" id="pstage">${S.view==="scene"?'<div class="camf"></div>':""}<div class="world">
+        <div class="wobj ${S.sel==="bird"&&S.view==="scene"?"selo":""}" id="o-bird" style="left:0;top:0"><img class="bsp" src="${BIRD}" alt="The bird"></div>${S.objs.filter(r=>r.parent===null).map(nodeHTML).join("")}</div>
+        <div class="outnote" id="outnote" hidden></div></div></div></div>
+    <div class="pan insp"><div class="ph">Inspector</div><div class="body">${insp}</div></div>
+    <div class="pan proj"><div class="ph">Project</div><div class="assets"><div class="asset"><div class="ic"><div class="folder"></div></div>Scenes</div>
+      <div class="asset"><div class="ic"><img src="${BIRD}" alt=""></div>bird.png</div>
+      <button class="asset" id="asset-pipe" draggable="true" data-act="noop"><div class="ic"><div style="width:14px;height:38px;background:#5CB848;border:2px solid #282C42"></div></div>pipe.png</button>
+      ${S.script?`<button class="asset" data-act="opencode"><div class="ic"><div class="cs">C#</div></div>${esc(S.script)}</button>`:""}</div></div>
+    <div class="status ${ui.err?"err":""}" id="status">${esc(ui.msg)}</div>
+    ${ui.ctx?`<div class="pop" style="left:${ui.ctx.x}px;top:${ui.ctx.y}px">${ctxItems.map(i=>`<button data-act="${i[1]}">${i[0]}</button>`).join("")}</div>`:""}
+    ${ui.add?`<div class="pop" id="addpop" style="right:8px;bottom:150px;width:224px"><input id="addq" placeholder="Search" aria-label="Search components" maxlength="30"><div id="addlist">${addList("")}</div></div>`:""}</div>`;
+  place();
+}
+function renderPractice(){
+  $("ptabs").innerHTML = `<button id="pt-unity" data-tab="unity" class="${S.tab==="unity"?"on":""}">Unity</button><button id="pt-code" data-tab="code" class="${S.tab==="code"?"on":""}">${esc(S.script||"PipeMoveScript")}.cs ${S.dirty?'<span class="dot" title="Unsaved changes">●</span>':""}</button>`;
+  if (S.tab==="code") renderCode(); else renderUnityTab();
+}
+function renderTask(){
+  const s = STEPS[step], ok = done.has(step);
+  $("taskText").textContent = s.task; $("task").classList.toggle("done", ok); $("taskOk").textContent = ok ? "✓ Done" : "Not done yet";
+}
+function check(){ const s = STEPS[step]; if (!done.has(step) && s.done(S)) { done.add(step); if (!ui.err) ui.msg = "Step "+(step+1)+" complete. Nice work!"; return true; } return false; }
+function afterCheck(){ renderTask(); renderRail(); if (done.size===N && step===N-1 && !document.querySelector(".finish.on")) renderLesson(); }
+function renderAll(){ check(); renderRail(); renderLesson(); renderPractice(); renderTask(); }
+function refresh(){ check(); renderPractice(); afterCheck(); save(); }
+
+/* ------------------------------------------------------------------ scene editing */
+function create(parent){
+  const p = parent!=null ? obj(parent) : null;
+  if (p && p.parent!==null) { ui.msg = "Create it inside Pipe itself, not inside another child."; return; }
+  if (S.objs.length >= 8) { ui.msg = "That is enough objects for this practice. Delete one first (right-click → Delete)."; return; }
+  const o = {id:S.nid++, name:"GameObject", parent:p ? p.id : null, x:0, y:0, sx:1, sy:1, rot:0, sprite:null, box:false, script:false};
+  S.objs.push(o); S.sel = o.id; ui.msg = p ? "Created an empty child inside " + p.name + "." : "Created an empty GameObject at (0, 0).";
+}
+function duplicate(id){
+  const o = obj(id); if (!o) return;
+  if (S.objs.length >= 8) { ui.msg = "That is enough objects for this practice. Delete one first."; return; }
+  const c = Object.assign({}, o, {id:S.nid++, name:o.name + " (1)", script:false}); S.objs.push(c);
+  S.objs.filter(k => k.parent===o.id).forEach(k => S.objs.push(Object.assign({}, k, {id:S.nid++, parent:c.id})));
+  S.sel = c.id; ui.msg = "Duplicated. The copy is called “" + c.name + "”. Rename it.";
+}
+function del(id){ S.objs = S.objs.filter(o => o.id!==id && o.parent!==id); if (S.sel===id || !obj(S.sel)) S.sel = typeof S.sel==="number" ? null : S.sel; ui.msg = "Deleted."; }
+
+/* ------------------------------------------------------------------ play mode */
+let P = null, last = 0;
+function place(){
+  if (!P) return; const b = $("o-bird"); if (b) b.style.top = P.by + "px";
+  const m = P.mover && $("o-" + P.mover.id); if (m) m.style.left = (P.x*U) + "px";
+  const o = $("outnote"); if (o) { o.hidden = !P.note; o.textContent = P.note; }
+}
+function play(){
+  closeMenus(); S.playing = true; S.view = "game"; last = 0; ui.err = false;
+  const mover = S.saved.B ? S.objs.find(o => o.script) : null;
+  P = {by:0, bv:0, mover, x:mover ? mover.x : 0, x0:mover ? mover.x : 0, note:""};
+  ui.msg = mover ? "Play mode. " + S.script + " is moving “" + mover.name + "” left every frame." : "Play mode. Nothing moves the pipes yet.";
+  requestAnimationFrame(tick);
+}
+function stop(){ S.playing = false; P = null; if (!ui.err) ui.msg = "Stopped. Everything is back where it was before Play."; }
+function tick(now){
+  if (!S.playing || !P) return;
+  const dt = last ? Math.min(0.033, (now-last)/1000) : 0; last = now;
+  if (dt) {
+    P.bv += 900*dt; P.by = Math.min(400, P.by + P.bv*dt);
+    if (P.mover && P.x > -14) {
+      const perFrame = S.saved.B.dt ? S.speed/60 : S.speed, pxf = perFrame*U; let changed = false;
+      P.x -= perFrame*(dt*60);
+      if (pxf > 6 && !S.f.fast) { S.f.fast = true; changed = true; }
+      if (pxf > 6) P.note = "Gone in a blink! This code adds Move Speed units on EVERY frame. Stop, then lower Move Speed (try 0.05).";
+      else if (pxf >= 0.15 && P.x0 - P.x >= 2 && !S.f.glide) { S.f.glide = true; changed = true; }
+      if (pxf > 0 && pxf < 0.15) P.note = "The pipes are barely moving. Stop and raise Move Speed a little.";
+      if (S.speed === 0) P.note = "Move Speed is 0, so the pipes do not move. Stop and give it a value.";
+      if (changed) { if (check()) afterCheck(); save(); }
+    }
+  }
+  place(); requestAnimationFrame(tick);
+}
+
+/* ------------------------------------------------------------------ practice events */
+$("ptabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; if (S.playing && b.dataset.tab==="code") stop(); S.tab = b.dataset.tab; closeMenus(); refresh(); });
+$("pane").addEventListener("input", e => {
+  const t = e.target, k = t.dataset.slot;
+  if (k) { S.slots[k] = t.value; S.dirty = true; const r = parseSlot(k, t.value), w = $("wrap-"+k), fb = $("fb");
+    w.classList.toggle("good", !!r && !r.bad); w.classList.toggle("bad", !!r && r.bad);
+    fb.className = "fb " + (r ? (r.bad ? "err" : "ok") : ""); fb.textContent = !r ? "Empty line." : r.bad ? diagnose(k, t.value) : "That line looks right. Press Save.";
+    const tab = $("pt-code"); if (tab && !tab.querySelector(".dot")) tab.insertAdjacentHTML("beforeend", '<span class="dot" title="Unsaved changes">●</span>'); save(); return; }
+  if (t.id==="addq") $("addlist").innerHTML = addList(t.value);
+});
+$("pane").addEventListener("change", e => {
+  const t = e.target, o = typeof S.sel==="number" ? obj(S.sel) : null;
+  if (t.id==="speedin") { S.speed = Math.max(0, parseFloat(t.value) || 0); S.speedSet = true; ui.msg = "Move Speed is now " + S.speed + ". No script edit needed."; ui.err = false; return refresh(); }
+  if (!o) return;
+  if (t.id==="nm") { o.name = t.value.trim() || "GameObject"; ui.msg = "Renamed to “" + o.name + "”."; return refresh(); }
+  const map = {px:"x", py:"y", rz:"rot", sx:"sx", sy:"sy"}, key = map[t.id]; if (!key) return;
+  const v = parseFloat(t.value), lim = key==="rot" ? 360 : key[0]==="s" ? 5 : 12; o[key] = isNaN(v) ? (key[0]==="s" ? 1 : 0) : Math.max(-lim, Math.min(lim, v));
+  if (o.parent===null && S.objs.some(c => c.parent===o.id) && norm(o.name)==="pipe") { S.f.parentMoved = true; ui.msg = "Both children follow the parent."; }
+  else ui.msg = o.name + ": " + ({x:"Position X",y:"Position Y",rot:"Rotation Z",sx:"Scale X",sy:"Scale Y"})[key] + " = " + o[key] + (o.parent!==null ? " (measured from its parent)." : ".");
+  refresh();
+});
+$("pane").addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="s" && S.tab==="code") { e.preventDefault(); doSave(); }
+  else if (e.key==="Enter" && (e.target.dataset.slot || e.target.tagName==="INPUT") && e.target.id!=="addq") { e.preventDefault(); e.target.blur(); }
+  else if (e.key==="Enter" && e.target.id==="addq") { const b = $("addlist").querySelector("button"); if (b) b.click(); }
+});
+$("pane").addEventListener("contextmenu", e => {
+  const h = e.target.closest("#hier"); if (!h || S.playing) return; e.preventDefault();
+  const row = e.target.closest("[data-act=sel]"), id = row && /^\d+$/.test(row.dataset.s) ? +row.dataset.s : null, r = $("unity").getBoundingClientRect();
+  if (id!=null) S.sel = id; closeMenus(); ui.ctx = {x:Math.min(e.clientX-r.left, r.width-190), y:Math.min(e.clientY-r.top, 300), on:id}; refresh();
+});
+$("pane").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"), a = b && b.dataset.act;
+  if (!a) { if (!e.target.closest(".pop") && (ui.add || ui.ctx || ui.cm || ui.pick)) { closeMenus(); refresh(); } return; }
+  if (a==="save") return doSave(); if (a==="noop") { ui.msg = "Drag pipe.png onto a Sprite field, or click the Sprite field and choose pipe."; return refresh(); }
+  const o = typeof S.sel==="number" ? obj(S.sel) : null;
+  if (a==="play") { if (S.playing) stop(); else play(); }
+  else if (S.playing && a!=="sel" && a!=="view") { ui.msg = "Stop the game before editing the scene."; }
+  else if (a==="sel") { const s = b.dataset.s; S.sel = /^\d+$/.test(s) ? +s : s; closeMenus(); if (!S.playing) { ui.msg = b.textContent.replace("▾ ","") + " selected."; ui.err = false; } }
+  else if (a==="view") S.view = b.dataset.v;
+  else if (a==="hadd") { closeMenus(); create(null); }
+  else if (a==="hchild") { closeMenus(); if (o) create(o.id); }
+  else if (a==="hdup" || a==="ctx-dup") { const id = a==="hdup" ? S.sel : ui.ctx.on; closeMenus(); duplicate(id); }
+  else if (a==="ctx-create") { const on = ui.ctx.on; closeMenus(); create(on); }
+  else if (a==="ctx-del") { const on = ui.ctx.on; closeMenus(); del(on); }
+  else if (a==="add") { const was = ui.add; closeMenus(); ui.add = !was; }
+  else if (a==="cm") { const c = b.dataset.c, was = ui.cm; closeMenus(); ui.cm = was===c ? null : c; }
+  else if (a==="rm" && o) { const c = b.dataset.c; closeMenus(); if (c==="sr") o.sprite = null; if (c==="box") o.box = false; if (c==="script") { o.script = false; if (!S.objs.some(x=>x.script)) { S.script = ""; S.slots = {A:"",B:""}; S.saved = {A:null,B:null}; S.speedSet = false; S.dirty = false; } } ui.msg = "Component removed."; }
+  else if (a==="spick") { const was = ui.pick; closeMenus(); ui.pick = !was; }
+  else if (a==="setsp" && o) { o.sprite = b.dataset.s; closeMenus(); ui.msg = o.sprite ? "Sprite set to " + o.sprite + "." : "Sprite cleared."; }
+  else if (a==="opencode") { S.tab = "code"; closeMenus(); }
+  else if (o && a==="addsr") { closeMenus(); if (o.sprite!==null) ui.msg = "This object already has a Sprite Renderer."; else { o.sprite = ""; ui.msg = "Added Sprite Renderer. Its Sprite field is empty: choose the pipe image."; } }
+  else if (o && a==="addbox") { closeMenus(); o.box = true; ui.msg = "Added Box Collider 2D: a rectangle, like the pipe."; }
+  else if (o && a==="addcircle") { closeMenus(); ui.msg = "Pipes are rectangular. Use a Box Collider 2D, not a circle."; }
+  else if (o && a==="addrb") { closeMenus(); ui.msg = "Not needed: pipes are moved by a script, not by physics. No Rigidbody 2D."; }
+  else if (o && a==="addscript") { closeMenus(); o.script = true; ui.msg = "Added " + S.script + " to " + o.name + "."; }
+  else if (o && a==="mkscript") { const n = b.dataset.n; if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) ui.msg = "Script names must start with a letter and have no spaces. Try PipeMoveScript."; else { closeMenus(); S.script = n; o.script = true; ui.msg = "Created " + n + ".cs and added it to " + o.name + ". Open its tab to write code."; } }
+  refresh();
+  if (a==="add") { const q = $("addq"); if (q) q.focus(); }
+});
+$("pane").addEventListener("dragstart", e => { if (e.target.closest("#asset-pipe")) { e.dataTransfer.setData("text/plain","pipe"); e.dataTransfer.effectAllowed = "copy"; } });
+$("pane").addEventListener("dragover", e => { const s = e.target.closest("#sprite-slot"); if (s) { e.preventDefault(); s.classList.add("over"); } });
+$("pane").addEventListener("dragleave", e => { const s = e.target.closest("#sprite-slot"); if (s) s.classList.remove("over"); });
+$("pane").addEventListener("drop", e => { const s = e.target.closest("#sprite-slot"), o = typeof S.sel==="number" ? obj(S.sel) : null; if (s && o) { e.preventDefault(); o.sprite = "pipe"; closeMenus(); ui.msg = "Sprite set to pipe."; refresh(); } });
+
+$("bHint").addEventListener("click", () => {
+  if (done.has(step)) { $("hintline").textContent = "This step is already done. Go on to the next one."; return; }
+  const [id, text] = STEPS[step].hint(S); $("hintline").textContent = text;
+  const el = $(id); if (el) { el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse"); el.scrollIntoView({block:"nearest"}); }
+});
+$("bCatch").addEventListener("click", () => {
+  if (S.playing) stop(); closeMenus();
+  if (step>=2) {
+    const mk = (name, parent, more) => Object.assign({id:S.nid++, name, parent, x:0, y:0, sx:1, sy:1, rot:0, sprite:null, box:false, script:false}, more);
+    const p = mk("Pipe", null, {script: step>=8}); S.objs = [p];
+    if (step>=3) S.objs.push(mk("Top Pipe", p.id, step>=4 ? {sprite:"pipe", box:true, y: step>=5 ? 5 : 0} : {}));
+    if (step>=6) S.objs.push(mk("Bottom Pipe", p.id, {sprite:"pipe", box:true, y:-5, sy:-1}));
+    if (step>=8) { S.script = "PipeMoveScript"; S.slots.A = LINE.A; if (!lineOK("B")) S.slots.B = ""; const c = compile(); S.saved = c.saved; S.dirty = false; if (!S.speedSet) S.speed = 10; }
+    S.sel = p.id;
+  }
+  S.tab = "unity"; S.view = "scene"; ui.err = false; ui.fb = "";
+  ui.msg = step<2 ? "Nothing to set up for this step." : "Rebuilt the scene with everything from the earlier steps. Now do this step yourself.";
+  $("hintline").textContent = ""; refresh();
+});
+$("bReset").addEventListener("click", () => { if (S.playing) stop(); S = fresh(); ui = Object.assign(ui, {msg:"Practice reset. Your completed steps are kept.", err:false, fb:"", fbc:""}); closeMenus(); refresh(); });
+
+/* ------------------------------------------------------------------ lesson events */
+$("rail").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(+b.dataset.go); });
+$("lesson").addEventListener("click", e => {
+  const t = e.target.closest("[data-play],[data-replay],[data-opt],[data-nav],[data-secret],[data-m]"); if (!t) return;
+  const d = t.dataset;
+  if (d.play!==undefined) playVideo(+d.play); else if (d.replay!==undefined) playVideo(+d.replay);
+  else if (d.nav) go(step + (+d.nav));
+  else if (d.secret) { ui.frozen = !ui.frozen; S.f.secret = true; $("secw").outerHTML = secretWidget(); if (check()) afterCheck(); save(); }
+  else if (d.m) { ui.mw[d.m] = d.v; if (d.m==="m1" && d.v==="Vector2") S.f.m1 = true; if (d.m==="m2" && d.v==="Vector3") S.f.m2 = true; $("v3w").outerHTML = matchWidget(); if (check()) afterCheck(); save(); }
+  else if (d.opt!==undefined) {
+    const q = STEPS[step].quiz, i = +d.opt;
+    if (i===q.a) { answered[step] = i; t.classList.add("right"); $("why").textContent = "Correct. " + q.why; save(); }
+    else { t.classList.add("wrong"); $("why").textContent = "Not quite. Try another answer."; }
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,select,textarea")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="d" && S.tab==="unity" && typeof S.sel==="number" && !S.playing) { e.preventDefault(); duplicate(S.sel); refresh(); return; }
+  if (e.key==="ArrowRight") go(step+1); else if (e.key==="ArrowLeft") go(step-1);
+});
+renderAll();
+</script>
+</body>
+</html>
