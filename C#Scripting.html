@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unity C# Scripting Tutorial | MAC280</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+
+:root{
+  --navy:#12203A; --ink:#1B2A47; --soft:#4A5A75; --paper:#F4F7FB; --card:#FFFFFF; --line:#D9E3EE;
+  --yellow:#FFC93C; --yellow-soft:#FFF3CC; --blue:#1E6FB8; --blue-soft:#E3F0FB; --green:#2E7D3A; --green-soft:#E3F4E5; --orange:#B4530A;
+  --u-bg:#282828; --u-panel:#383838; --u-head:#2D2D2D; --u-line:#1F1F1F; --u-text:#D6D6D6; --u-dim:#9A9A9A; --u-sel:#2C5D87; --u-field:#2A2A2A;
+  --display:'Fredoka','Trebuchet MS',sans-serif; --body:'Nunito Sans',Arial,sans-serif; --mono:'JetBrains Mono','Courier New',monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--paper);line-height:1.5;font-size:17px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* ---------- header ---------- */
+.top{background:var(--navy);color:#F6F9FC}
+.top-in{max-width:1360px;margin:0 auto;padding:28px 24px 22px;display:flex;gap:22px;align-items:center}
+.top img{width:92px;height:69px;flex:none;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.badge{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow);margin:0 0 4px}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0}
+.sub{margin:8px 0 0;color:#B9C8DD;font-size:17px;max-width:60ch}
+.meta{margin-left:auto;text-align:right;font-size:14px;color:#B9C8DD;white-space:nowrap}
+.meta b{display:block;font-family:var(--display);font-size:30px;color:#fff;line-height:1}
+
+@media (max-width:720px){.top-in{flex-wrap:wrap;gap:14px}.top img{width:64px;height:48px}.top-in>div:nth-child(2){flex:1 1 200px;min-width:0}.meta{margin-left:0;text-align:left;white-space:normal;width:100%}.meta b{display:inline;font-size:22px;margin-right:8px}.poster .play{width:52px;height:52px;margin-bottom:8px}.poster .play::before{border-left-width:17px;border-top-width:11px;border-bottom-width:11px}.poster strong{font-size:17px}.wrap{padding:18px 14px 40px}}
+.mbar{overflow:hidden}
+/* ---------- step rail ---------- */
+.rail{position:sticky;top:0;z-index:30;background:rgba(244,247,251,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.rail-in{max-width:1360px;margin:0 auto;padding:10px 24px;display:flex;gap:8px;overflow-x:auto}
+.pip{flex:1 0 auto;min-width:132px;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+.pip .n{width:30px;height:30px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-family:var(--display);font-weight:600;display:grid;place-items:center;flex:none}
+.pip .t{font-size:14px;font-weight:700;line-height:1.2}
+.pip.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}
+.pip.on .n{background:var(--navy);color:#fff}
+.pip.done .n{background:var(--green);color:#fff}
+.bar{height:5px;background:var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),#6CC06F);transition:width .4s}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1360px;margin:0 auto;padding:26px 24px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:28px;align-items:start}
+@media (max-width:1100px){.wrap{grid-template-columns:1fr}}
+.lesson{min-width:0}
+.kicker{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:0}
+h2{font-family:var(--display);font-weight:600;font-size:clamp(26px,3vw,36px);line-height:1.1;margin:4px 0 6px;color:var(--navy)}
+.lede{font-size:19px;color:var(--soft);margin:0 0 18px}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:0 0 16px}
+.blk h3{font-family:var(--display);font-weight:600;font-size:19px;margin:0 0 10px;color:var(--navy);display:flex;gap:10px;align-items:center}
+.tag{font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--blue-soft);color:var(--blue)}
+.tag.do{background:var(--green-soft);color:var(--green)} .tag.watch{background:#FBE9DC;color:var(--orange)} .tag.check{background:#EFE6F8;color:#6B3FA0} .tag.try{background:var(--yellow-soft);color:#7A5200}
+.blk p{margin:0}
+.dos{margin:0;padding:0;list-style:none;counter-reset:d;display:grid;gap:10px}
+.dos li{counter-increment:d;display:flex;gap:12px;align-items:flex-start}
+.dos li::before{content:counter(d);flex:none;width:28px;height:28px;border-radius:50%;background:var(--yellow);font-family:var(--display);font-weight:600;display:grid;place-items:center;font-size:15px;color:var(--navy)}
+kbd,.ui{font-family:var(--mono);font-size:.84em;background:#EEF3F9;border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.tip{background:var(--yellow-soft);border-left:6px solid var(--yellow);border-radius:10px;padding:12px 16px;margin:0 0 16px}
+.tip b{font-size:12px;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:2px}
+
+/* ---------- videos ---------- */
+.vids{display:grid;gap:14px}
+.vid figure{margin:0}
+.frame{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--navy)}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.poster{position:absolute;inset:0;width:100%;height:100%;border:0;color:#fff;display:grid;place-items:center;text-align:center;padding:20px;
+  background:radial-gradient(circle at 30% 20%,#27467A 0,#12203A 70%)}
+.poster .play{width:76px;height:76px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;margin:0 auto 12px;transition:transform .15s}
+.poster:hover .play{transform:scale(1.08)}
+.poster .play::before{content:"";border-left:24px solid var(--navy);border-top:15px solid transparent;border-bottom:15px solid transparent;margin-left:6px}
+.poster strong{font-family:var(--display);font-weight:600;font-size:21px;display:block}
+.poster span{font-size:14px;color:#B9C8DD}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px;display:flex;justify-content:space-between;gap:12px}
+figcaption button{border:0;background:none;color:var(--blue);font-weight:700;font-size:14px;padding:0}
+details.tr{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+details.tr summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--soft)}
+details.tr p{margin-top:8px;font-style:italic;color:var(--soft)}
+
+/* ---------- quiz ---------- */
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{text-align:left;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.opt:hover{border-color:var(--blue)}
+.opt.right{background:var(--green-soft);border-color:var(--green);font-weight:700}
+.opt.wrong{background:#FCE9E6;border-color:#C2412D}
+.why{margin-top:10px;font-size:15px;color:var(--soft);min-height:1.4em}
+
+/* ---------- nav ---------- */
+.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+.btn{border:0;border-radius:12px;padding:12px 20px;font-weight:800;background:var(--navy);color:#fff}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn:disabled{opacity:.35;cursor:default}
+.nav small{color:var(--soft)}
+
+/* ---------- practice editor ---------- */
+.practice{position:sticky;top:76px;min-width:0}
+@media (max-width:1100px){.practice{position:static}}
+.task{background:var(--navy);color:#fff;border-radius:16px 16px 0 0;padding:14px 18px;display:flex;gap:14px;align-items:center}
+.task .tx{flex:1;min-width:0}
+.task .tx b{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow);display:block}
+.task .tx span{font-size:16px;font-weight:600}
+.task .ok{flex:none;font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.12)}
+.task.done{background:var(--green)} .task.done .ok{background:#fff;color:var(--green)} .task.done .tx b{color:#DFF5E1}
+.unity{background:var(--u-bg);color:var(--u-text);font:13px/1.3 system-ui,-apple-system,'Segoe UI',Arial,sans-serif;user-select:none;position:relative;border-radius:0 0 16px 16px;overflow:hidden;
+  display:grid;grid-template-columns:168px minmax(0,1fr) 218px;grid-template-rows:28px 356px 112px 26px;gap:2px}
+@media (max-width:640px){.unity{grid-template-columns:128px minmax(0,1fr);grid-template-rows:28px 260px 280px 112px 26px}.insp{grid-column:1/3}}
+.mbar{grid-column:1/-1;background:var(--u-head);display:flex;align-items:stretch;padding:0 4px}
+.mbar button{background:none;border:0;color:var(--u-text);padding:0 9px;font-size:13px}
+.mbar button:hover,.mbar button.open{background:#4A4A4A}
+.pan{background:var(--u-panel);min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ph{background:var(--u-head);padding:5px 8px;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex:none}
+.ph button{background:#4A4A4A;border:0;color:var(--u-text);border-radius:3px;width:22px;height:18px;line-height:1;padding:0}
+.rows{padding:4px 0;flex:1;overflow:auto}
+.row{padding:3px 8px 3px 22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default;border:0;background:none;color:inherit;display:block;width:100%;text-align:left;font-size:13px}
+.row.scene{padding-left:8px;color:var(--u-dim)}
+.row.sel{background:var(--u-sel);color:#fff}
+.view .tabs{display:flex;background:var(--u-head);flex:none}
+.view .tabs button{background:none;border:0;color:var(--u-dim);padding:5px 12px;font-size:12px;font-weight:600}
+.view .tabs button.on{background:var(--u-panel);color:#fff}
+.view .tools{flex:none;padding:4px 8px;background:#333;display:flex;gap:8px;align-items:center;font-size:12px;min-height:28px}
+.view select{background:var(--u-field);color:var(--u-text);border:1px solid #555;border-radius:3px;font-size:12px;padding:2px 4px}
+.stagewrap{flex:1;display:grid;place-items:center;background:#1E1E1E;min-height:0;padding:6px}
+.stage{position:relative;overflow:hidden;width:100%;height:100%;display:grid;place-items:center}
+.stage.scene{background:#3A3A3A;background-image:linear-gradient(#444 1px,transparent 1px),linear-gradient(90deg,#444 1px,transparent 1px);background-size:28px 28px}
+.stage.game{background:#314D79}
+.stage.fixed{aspect-ratio:16/9;height:auto;max-height:100%;outline:1px solid #777}
+.stage .cam{position:absolute;inset:14% 10%;border:1px solid rgba(255,255,255,.55);pointer-events:none}
+.stage .res{position:absolute;right:6px;bottom:4px;font-size:11px;color:rgba(255,255,255,.75)}
+.stage img{width:230px;max-width:none;flex:none;transition:transform .15s}
+.gizmo{position:relative;width:70px;height:70px}
+.gizmo::before{content:"";position:absolute;left:8px;bottom:8px;width:54px;height:3px;background:#E0483F}
+.gizmo::after{content:"";position:absolute;left:8px;bottom:8px;width:3px;height:54px;background:#7BC043}
+.gizmo i{position:absolute;left:3px;bottom:3px;width:13px;height:13px;background:#4D8FE6;border-radius:2px}
+.ghost-note{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:#C9C9C9}
+.insp .body{flex:1;overflow:auto;padding:6px 8px}
+.insp .empty{color:var(--u-dim);padding:18px 6px;text-align:center}
+.nm{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.nm input{flex:1;min-width:0;background:var(--u-field);border:1px solid #555;color:#fff;border-radius:3px;padding:3px 6px;font-size:13px}
+.comp{border-top:1px solid var(--u-line);padding:6px 0}
+.comp>b{display:block;font-size:12px;margin-bottom:4px;color:#fff}
+.f{display:grid;grid-template-columns:58px 1fr;gap:4px;align-items:center;margin:2px 0;font-size:12px;color:var(--u-dim)}
+.f .v{display:flex;gap:3px;min-width:0}
+.f input[type=number]{width:100%;min-width:0;background:var(--u-field);border:1px solid #555;color:#fff;border-radius:3px;padding:2px 3px;font-size:12px}
+.f span.n{flex:1;background:var(--u-field);border:1px solid #444;border-radius:3px;padding:2px 4px;color:#BDBDBD;min-width:0;overflow:hidden}
+.f input[type=range]{width:100%}
+.slot{flex:1;min-width:0;background:var(--u-field);border:1px dashed #777;border-radius:3px;padding:3px 6px;color:#BDBDBD;text-align:left;font-size:12px;display:flex;gap:6px;align-items:center}
+.slot.full{border-style:solid;color:#fff}
+.slot.over{border-color:var(--yellow);background:#4A4226}
+.slot img{width:22px;height:16px}
+.addc{display:block;margin:8px auto 2px;background:#585858;border:1px solid #6A6A6A;color:#fff;border-radius:3px;padding:4px 18px;font-size:12px}
+.pop{position:absolute;z-index:8;background:#3F3F3F;border:1px solid #111;box-shadow:0 8px 22px rgba(0,0,0,.5);border-radius:4px;min-width:170px;padding:4px 0}
+.pop button{display:block;width:100%;background:none;border:0;color:var(--u-text);text-align:left;padding:5px 12px;font-size:13px}
+.pop button:hover:not(:disabled){background:var(--u-sel);color:#fff}
+.pop button:disabled{color:#777;cursor:default}
+.pop input{width:calc(100% - 12px);margin:4px 6px;background:var(--u-field);border:1px solid #555;color:#fff;border-radius:3px;padding:3px 6px;font-size:13px}
+.pop .cap{padding:4px 12px;font-size:11px;color:var(--u-dim);text-transform:uppercase;letter-spacing:.08em}
+.proj{grid-column:1/-1}
+.assets{display:flex;gap:14px;padding:8px 12px;align-items:flex-start;flex:1}
+.asset{width:64px;text-align:center;font-size:11px;background:none;border:1px solid transparent;border-radius:4px;color:var(--u-text);padding:4px 2px}
+.asset .ic{height:40px;display:grid;place-items:center}
+.asset .folder{width:38px;height:28px;background:#C9A24A;border-radius:3px 6px 4px 4px;position:relative}
+.asset .folder::before{content:"";position:absolute;left:0;top:-5px;width:16px;height:7px;background:#C9A24A;border-radius:3px 3px 0 0}
+.asset img{width:46px;height:34px}
+.asset.pick{border-color:var(--yellow);background:#4A4226}
+.status{grid-column:1/-1;background:var(--u-head);padding:5px 10px;font-size:12px;color:#C9C9C9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlg{position:absolute;inset:0;z-index:9;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.dlg .box{background:#F3F3F3;color:#222;border-radius:8px;width:min(320px,90%);padding:14px;font-size:13px}
+.dlg .file{display:flex;gap:10px;align-items:center;width:100%;border:1px solid #BBB;background:#fff;border-radius:6px;padding:8px;margin:10px 0;text-align:left}
+.dlg .file.pick{border-color:#1E6FB8;background:#E3F0FB}
+.dlg .file img{width:40px;height:30px}
+.dlg .acts{display:flex;justify-content:flex-end;gap:8px}
+.dlg .acts button{border-radius:5px;border:1px solid #AAA;background:#fff;padding:5px 14px}
+.dlg .acts .go{background:#1E6FB8;color:#fff;border-color:#1E6FB8}
+.pulse{animation:pulse 1s ease-in-out 3;outline:3px solid var(--yellow)!important;outline-offset:1px}
+@keyframes pulse{50%{outline-color:transparent}}
+.helpers{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.helpers button{border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:14px;border-radius:10px;padding:8px 12px}
+.hintline{margin:8px 2px 0;font-size:15px;color:var(--soft);min-height:1.5em}
+
+/* ---------- finish ---------- */
+.finish{display:none;background:var(--green-soft);border:2px solid var(--green);border-radius:16px;padding:20px;margin:0 0 16px}
+.finish.on{display:block}
+.finish h3{font-family:var(--display);font-size:26px;margin:0 0 6px;color:var(--green)}
+.finish ol{margin:10px 0 0;padding-left:22px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:0 24px 40px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---------- additions for the physics lecture ---------- */
+.pip{min-width:112px}
+.feats{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.feats li{border-left:4px solid var(--blue);background:var(--blue-soft);border-radius:8px;padding:8px 12px}
+.feats b{display:block}
+pre.code{margin:0;background:var(--navy);color:#E8EEF7;font:15px/1.55 var(--mono);padding:16px 18px;border-radius:12px;overflow:auto}
+pre.code .k{color:var(--yellow)} pre.code .t{color:#7FD1FF} pre.code .c{color:#9FB0C9}
+.unity.phys{grid-template-columns:150px minmax(0,1fr) 246px;grid-template-rows:28px 30px 372px 112px 26px}
+.unity.phys .f{grid-template-columns:88px 1fr}
+@media (max-width:640px){.unity.phys{grid-template-columns:118px minmax(0,1fr);grid-template-rows:28px 30px 270px 330px 112px 26px}}
+.playbar{grid-column:1/-1;background:var(--u-panel);display:flex;justify-content:center;gap:4px;align-items:center}
+.playbar button{background:#4A4A4A;border:0;color:var(--u-text);width:38px;height:22px;border-radius:3px;font-size:12px;line-height:1}
+.playbar button:disabled{opacity:.4;cursor:default}
+.playbar button.on{background:#3A79BB;color:#fff}
+.unity.playing .pan,.unity.playing .playbar{filter:brightness(.86)}
+.pstage{position:relative;width:100%;height:100%;overflow:hidden}
+.pstage.scene{background:#3A3A3A;background-image:linear-gradient(#444 1px,transparent 1px),linear-gradient(90deg,#444 1px,transparent 1px);background-size:28px 28px}
+.pstage.game{background:#314D79}
+.birdbox{position:absolute;left:50%;top:64px;width:0;height:0}
+.birdbox img{position:absolute;left:-55px;top:-41px;width:110px;height:82px}
+.ring{position:absolute;border:2px solid #7CFC6A;border-radius:50%;transform:translate(-50%,-50%);left:0;top:0;pointer-events:none}
+.ring.trig{border-style:dashed}
+.groundbar{position:absolute;left:0;right:0;bottom:0;height:34px;background:#6B7C4A;border-top:3px solid #9CC56A;color:#E9F3D8;font-size:11px;display:grid;place-items:center}
+.outnote{position:absolute;left:0;right:0;top:0;text-align:center;font-size:12px;color:#fff;background:rgba(0,0,0,.35);padding:3px}
+.comp{position:relative}
+.comp>b{display:flex!important;justify-content:space-between;align-items:center}
+.comp>b button{background:none;border:0;color:var(--u-text);font-size:15px;line-height:1;padding:0 4px;border-radius:3px}
+.comp>b button:hover{background:#555}
+.comp .pop{right:0;top:24px;left:auto}
+.f label{display:flex;gap:6px;align-items:center;color:var(--u-text)}
+.practice-note{color:var(--u-dim);padding:10px 4px;line-height:1.4}
+.pop .mk{display:flex;gap:4px;padding:4px 6px}
+.pop .mk button{width:auto;background:#3A79BB;color:#fff;border-radius:3px;padding:4px 8px;white-space:nowrap}
+.asset .cs{width:34px;height:40px;background:#E8EEF7;border-radius:3px;color:#2E7D3A;font:700 13px var(--mono);display:grid;place-items:center}
+.vscode{position:absolute;inset:0;z-index:9;background:#1E1E1E;display:flex;flex-direction:column}
+.vscode .tb{background:#2D2D2D;color:#DDD;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.vscode .tb button{background:#555;border:0;color:#fff;border-radius:3px;padding:3px 10px}
+.vscode pre{margin:0;padding:14px 16px;color:#D4D4D4;font:14px/1.6 var(--mono);overflow:auto;flex:1}
+.vscode .k{color:#569CD6} .vscode .t{color:#4EC9B0} .vscode .c{color:#6A9955} .vscode .m{color:#DCDCAA}
+.vscode .hl{background:rgba(255,201,60,.16);display:inline-block;width:100%}
+
+/* ---------- additions for the scripting lecture ---------- */
+.pip{min-width:104px;padding:7px 10px}
+.pip .t{font-size:13px}
+.ptabs{display:flex;background:#1B1B1B}
+.ptabs button{flex:1;border:0;background:#2A2A2A;color:#B8B8B8;font:700 14px var(--body);padding:10px 8px;border-bottom:3px solid transparent}
+.ptabs button.on{background:#1E1E1E;color:#fff;border-bottom-color:var(--yellow)}
+.ptabs .dot{color:var(--yellow)}
+.pane{border-radius:0 0 16px 16px;overflow:hidden;background:#1E1E1E}
+.pane .unity{border-radius:0}
+.ed{background:#1E1E1E;color:#D4D4D4;font:14px/1.75 var(--mono);padding:12px 0 6px;min-height:430px}
+.ln{display:flex;white-space:pre;padding:0 12px 0 0}
+.ln .no{width:38px;flex:none;text-align:right;padding-right:12px;color:#6E7681;user-select:none}
+.ln .tx{flex:1;min-width:0}
+.ed .k{color:#569CD6} .ed .t{color:#4EC9B0} .ed .c{color:#6A9955} .ed .s{color:#CE9178}
+.ln.slot .tx{display:flex}
+.ln.slot .ind{flex:none}
+.ln.slot input{flex:1;min-width:0;background:#252526;border:1px solid #3C3C3C;border-radius:4px;color:#fff;font:inherit;line-height:1.4;padding:1px 6px;margin:2px 0}
+.ln.slot input::placeholder{color:#6E7681}
+.ln.slot.cur input{border-color:var(--yellow);background:#2E2A1C}
+.ln.slot.good input{border-color:#3FA34D}
+.ln.slot.bad input{border-color:#E06C5F}
+.edbar{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#252526;border-top:1px solid #333}
+.edbar button{border:0;border-radius:6px;background:#0E639C;color:#fff;font:700 14px var(--body);padding:8px 14px}
+.edbar .fb{flex:1;min-width:0;font:13px/1.35 var(--body);color:#C8C8C8}
+.edbar .fb.err{color:#FF9A8F} .edbar .fb.ok{color:#8FE39A}
+.status.err{color:#FF9A8F}
+.keycap{margin-left:auto;background:#F6F9FC;color:#12203A;border:0;border-bottom:3px solid #9AA7B8;border-radius:5px;font:700 12px var(--body);padding:2px 14px}
+.keycap.down{background:var(--yellow);border-bottom-width:1px;transform:translateY(2px)}
+.comp>b[draggable=true]{cursor:grab}
+.widget{margin-top:14px;border:1px dashed var(--line);border-radius:12px;padding:14px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.widget .ctl{display:grid;gap:8px}
+.widget .ctl div{display:flex;gap:6px;align-items:center;font-weight:700}
+.widget .ctl button{width:44px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 0;font:600 15px var(--mono);color:var(--ink)}
+.widget .ctl button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.widget .out{font:600 17px var(--mono)}
+.gate{flex:1;min-width:220px}
+.gate pre{margin:8px 0 0;font:15px/1.6 var(--mono);background:var(--navy);color:#E8EEF7;border-radius:10px;padding:12px 14px}
+.gate .in{display:block;border-left:4px solid #5A6B86;padding-left:10px;opacity:.4}
+.gate.open .in{border-left-color:#7CFC6A;opacity:1}
+.gate button{border:0;border-radius:10px;padding:10px 16px;font-weight:800;background:#E6EAF0;color:var(--ink)}
+.gate.open button{background:var(--green);color:#fff}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <img src="data:image/png;base64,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" alt="">
+    <div>
+      <p class="badge">MAC280 • Prof. Khalid Kassou</p>
+      <h1>C# Scripting in Unity</h1>
+      <p class="sub">Learn to write scripts, control GameObjects, handle input, and create interactive gameplay. Read the idea, watch the clip, then type the code yourself and test it.</p>
+    </div>
+    <div class="meta"><b><span id="count">0</span>/11</b>steps done • 5 concepts</div>
+  </div>
+</header>
+
+<div class="rail">
+  <nav class="rail-in" id="rail" aria-label="Tutorial steps"></nav>
+  <div class="bar"><i id="bar"></i></div>
+</div>
+
+<div class="wrap">
+  <main class="lesson" id="lesson"></main>
+
+  <aside class="practice" aria-label="Practice editor">
+    <div class="task" id="task">
+      <div class="tx"><b>Your turn</b><span id="taskText"></span></div>
+      <div class="ok" id="taskOk">Not done yet</div>
+    </div>
+    <div class="ptabs" id="ptabs"></div>
+    <div class="pane" id="pane"></div>
+    <p class="hintline" id="hintline" aria-live="polite"></p>
+    <div class="helpers">
+      <button id="bHint">Show me what to do</button>
+      <button id="bCatch">Catch me up to this step</button>
+      <button id="bReset">Reset the practice</button>
+    </div>
+  </aside>
+</div>
+
+<footer>C# Scripting Tutorial • MAC280 • Prof. Khalid Kassou<br>Keys: ← → change step. The practice editor is a simplified model of Visual Studio and Unity, not the real thing.</footer>
+
+<script>
+const BIRD = "data:image/png;base64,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";
+const V = [
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=6&end=67&rel=0",
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=68&end=129&rel=0",
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=185&end=233&rel=0",
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=233&end=265&rel=0",
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=251&end=298&rel=0",
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=297&end=358&rel=0",
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=367&end=426&rel=0",
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=434&end=484&rel=0",
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=487&end=535&rel=0",
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=586&end=635&rel=0",
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=633&end=694&rel=0",
+ "https://www.youtube.com/embed/KuTTB7JSSx0?start=695&end=741&rel=0"
+];   // same videos and segments as the original page; clips are written as start/end times in seconds
+const N = 11;
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hl = code => code.replace(/(\/\/[^\n]*)|("[^"\n]*")|\b(using|public|class|void|if|float|true|new)\b|\b(MonoBehaviour|Rigidbody2D|Vector2|Input|KeyCode|BirdScript)\b|[&<>]/g,
+  (m,c,s,k,t) => c ? `<span class="c">${esc(c)}</span>` : s ? `<span class="s">${esc(s)}</span>` : k ? `<span class="k">${k}</span>` : t ? `<span class="t">${t}</span>` : esc(m));
+
+/* ------------------------------------------------------------------ lesson content */
+const LINE = { A:'gameObject.name = "MAC280";', B:'public Rigidbody2D myRigidBody;', C:'myRigidBody.velocity = Vector2.up * 10;',
+               D:'if (Input.GetKeyDown(KeyCode.Space) == true)', E:'public float flapStrength;', C2:'myRigidBody.velocity = Vector2.up * flapStrength;' };
+const STEPS = [
+ { title:"Introduction to C# in Unity", short:"Intro", lede:"Getting started with Visual Studio.",
+   idea:"Welcome to programming in C# for Unity! We use Visual Studio as our code editor. The key thing to understand right now is the two main methods in every Unity script: <b>Start()</b> and <b>Update()</b>.",
+   feats:[["Start() method","Runs <b>once</b> as soon as the script is enabled. Perfect for initialization code."],["Update() method","Runs <b>constantly</b>, every single frame while the script is enabled."]],
+   dos:["In Unity, double-click <span class='ui'>BirdScript</span> in the Project panel.","Visual Studio opens. Find <span class='ui'>void Start()</span> and <span class='ui'>void Update()</span>.","Everything you write today goes inside one of those two."],
+   vids:[{v:0,title:"Welcome to C# in Unity",cap:"Fig 1: Introduction to C# scripting in Unity"}],
+   tr:"Welcome to programming in C# for Unity Hub. I'm using Visual Studio for that reason. I will take you very slow and we will write in C#, the programming language. The only thing to worry about right now is these two methods: the Start method and the Update method.",
+   tipT:"Pro tip", tip:"A frame is one picture of the game. A game draws many frames every second, so Update runs many times every second.",
+   task:"Open the Unity tab and press Play ▶. Watch the counters: Start() runs once, Update() keeps counting.",
+   done:s=>s.f.counted, hint:s=>s.tab!=="unity"?["pt-unity","Click the Unity tab above the editor."]:["play","Press the Play button and watch the line at the bottom for about a second."],
+   quiz:{q:"How many times does Start() run?",o:["Every frame","Once, when the script is enabled","Only when you press Space","Never, unless you call it"],a:1,why:"Start is for setting things up. Update is the one that repeats."} },
+
+ { title:"Accessing GameObject Properties", short:"Name", lede:"Changing the name from a script.",
+   idea:"In the Start method we can reach our GameObject and its properties. Typing <b>gameObject.name</b> gives us the name that appears in the Inspector, and we can change it. This shows how a script talks to the Unity Editor.",
+   code:`void Start()\n{\n    // Access and change the GameObject's name\n    gameObject.name = "MAC280";\n}`,
+   dos:["Inside <span class='ui'>Start()</span>, between the curly brackets, type the line shown above.","Save with <kbd>Ctrl+S</kbd> (Mac: <kbd>Cmd+S</kbd>).","Go back to Unity and press Play. Watch the Bird’s name in the Hierarchy."],
+   vids:[{v:1,title:"Change the name from code",cap:"Fig 2: Changing GameObject name via script"}],
+   tr:"In the Start we can type gameObject... and then we can access the name of the object. We have many options to choose from - all the options are properties of the inspector: the static, the tag, the layer, and the name.",
+   tipT:"Important: save your files!", tip:"Always save your script (File → Save or Ctrl+S) before going back to Unity. Changes won't apply until saved!",
+   task:"Type the line inside Start(), press Save, then go to the Unity tab and press Play. The Bird’s name should change.",
+   done:s=>s.f.nameSeen,
+   hint:s=>!s.saved.A?(s.tab!=="code"?["pt-code","Open the BirdScript.cs tab."]:lineOK("A")?["save","The line is right. Now press Save."]:["slot-A","Type this inside Start():  "+LINE.A]):s.tab!=="unity"?["pt-unity","Saved. Now open the Unity tab."]:["play","Press Play and watch the Hierarchy."],
+   quiz:{q:"You changed the script, but Unity behaves exactly as before. What is the most likely reason?",o:["Unity is broken","You did not save the script","The bird is too small","Start() only works on Mondays"],a:1,why:"Unity only sees a script after it is saved."} },
+
+ { title:"Understanding References", short:"References", lede:"Connecting scripts to components.",
+   idea:"By default a script can only talk to the GameObject’s name and its Transform. It is completely unaware of the other components. To send commands to the Rigidbody2D we need a <b>reference</b>: a special slot on the script that connects it to that component.",
+   dos:["Select the Bird in Unity.","Look at the Inspector: Rigidbody 2D and Bird Script are two separate components.","Notice the Bird Script has no slot for the Rigidbody yet. We build one in the next step."],
+   vids:[{v:2,title:"What is a reference?",cap:"Fig 3: Understanding the concept of references"}],
+   tr:"Initially script can only talk to the gameObject name and the Transform. Right now the script is completely unaware of the other components. So we need to make a special slot on this script for Rigidbody2D so we can then talk to it and send commands. This is called a reference.",
+   tipT:"What’s a reference?", tip:"Think of a reference as a \"connection wire\" between your script and a component. Without it, your script can't communicate with that component.",
+   task:"In the Unity tab, select the Bird and look at its Bird Script component in the Inspector.",
+   done:s=>s.f.looked, hint:s=>s.tab!=="unity"?["pt-unity","Open the Unity tab."]:["row-bird","Click Bird in the Hierarchy and read the Inspector."],
+   quiz:{q:"What is a reference?",o:["A comment in the code","A slot on the script that connects it to a component","A kind of sprite","A copy of the whole GameObject"],a:1,why:"It is the wire that lets the script send commands to that component."} },
+
+ { title:"Creating a Public Reference", short:"Public ref", lede:"Declaring the Rigidbody2D variable.",
+   idea:"We declare a <b>public</b> variable of type Rigidbody2D. The word “public” makes the variable appear in the Inspector, where we can drag and drop the Rigidbody2D component to connect it.",
+   code:`public class BirdScript : MonoBehaviour\n{\n    // Public reference - appears in Inspector\n    public Rigidbody2D myRigidBody;\n\n    void Start()\n    {\n    }\n}`,
+   dos:["At the top of the class, above <span class='ui'>Start()</span>, type the line shown above.","Save the script and go back to Unity.","Select the Bird. A new field <span class='ui'>My Rigid Body</span> shows on the Bird Script.","Drag the Bird’s <span class='ui'>Rigidbody 2D</span> component into that field."],
+   vids:[{v:3,title:"Declare the public reference",cap:"Fig 4a: Creating a public Rigidbody2D reference"},{v:4,title:"The reference appears in the Inspector",cap:"Fig 4b: Creating a public Rigidbody2D reference"}],
+   tr:"We're going to declare a variable or reference and this reference should be public and it's called myRigidBody. This public modifier is going to allow this myRigidBody reference to appear on the Inspector side.",
+   tipT:"Connecting the reference", tip:"After saving the script, go to Unity, select the Bird, and drag the Rigidbody2D component into the \"My Rigid Body\" field in the Inspector.",
+   task:"Declare the public reference, Save, then in Unity drag Rigidbody 2D into the My Rigid Body field (or click the field and pick it).",
+   done:s=>s.saved.B&&s.linked,
+   hint:s=>!s.saved.B?(s.tab!=="code"?["pt-code","Open the BirdScript.cs tab."]:lineOK("B")?["save","The line is right. Press Save."]:["slot-B","Type this at the top of the class:  "+LINE.B]):s.tab!=="unity"?["pt-unity","Saved. Open the Unity tab."]:s.sel!=="bird"?["row-bird","Select Bird in the Hierarchy."]:["ref","Drag the Rigidbody 2D title onto the My Rigid Body field, or click the field and choose Bird (Rigidbody 2D)."],
+   quiz:{q:"Which word makes a variable show up in the Inspector?",o:["void","public","class","using"],a:1,why:"Public variables become fields you can fill in or change from the Unity editor."} },
+
+ { title:"Understanding Vector2", short:"Vector2", lede:"2D coordinates and movement.",
+   idea:"<b>Vector2</b> holds two numbers: X and Y. The centre is (0, 0). Moving along X changes the horizontal position, moving along Y changes the vertical position. To move up we use (0, 1): no horizontal change, positive vertical change.",
+   feats:[["Vector2(1, 0) → Move Right","Positive X, no Y change"],["Vector2(-1, 0) → Move Left","Negative X, no Y change"],["Vector2(0, 1) → Move Up","No X change, positive Y"],["Vector2(0, -1) → Move Down","No X change, negative Y"]],
+   widget:"vec",
+   dos:["Picture the Scene view as graph paper: X goes left-right, Y goes up-down.","Unity has a shortcut name for (0, 1): <span class='ui'>Vector2.up</span>.","We will use it in the next step to push the bird upward."],
+   vids:[{v:5,title:"Vector2: X and Y",cap:"Fig 5: Understanding Vector2 coordinates"}],
+   tr:"Vector2 is two dimensions. At the center is (0, 0). Once we move, the X axis and Y axis coordinates will change depending on the direction of our GameObject. Since we want just to move up our bird, the zero is going to be for X and one for Y.",
+   tipT:"Pro tip", tip:"X always comes first, then Y. (0, 1) is up; (1, 0) is right.",
+   task:"In the Vector2 explorer in the lesson, set X and Y so the arrow points straight up.",
+   done:s=>s.f.vecUp, hint:s=>["vecw","In the Vector2 explorer, choose X = 0 and Y = 1."],
+   quiz:{q:"Which Vector2 moves an object straight up?",o:["(1, 0)","(0, 1)","(-1, 0)","(0, -1)"],a:1,why:"No change in X, positive change in Y."} },
+
+ { title:"Setting Velocity", short:"Velocity", lede:"Making the bird fly continuously.",
+   idea:"Using our Rigidbody2D reference we can set its <b>velocity</b>: how fast and in which direction the object moves. We multiply Vector2.up by a number to control the speed.",
+   code:`void Update()\n{\n    // Set upward velocity - runs every frame!\n    myRigidBody.velocity = Vector2.up * 10;\n}`,
+   dos:["Inside <span class='ui'>Update()</span>, type the line shown above.","Save, go to Unity, press Play.","Watch what happens to the bird. Is that what we want?"],
+   vids:[{v:6,title:"Set the velocity",cap:"Fig 6: Setting velocity to make the bird fly"}],
+   tr:"We're going to look for velocity... and fix this velocity to Vector2. We can control the movement of the bird by specifying a multiplier that controls the scale of the movement. In this case we'll multiply it by 10.",
+   tipT:"Problem: continuous flight!", tip:"With this code in Update(), the bird flies up constantly! There's no gravity effect. We need to add a condition to control when this happens.",
+   note:"Unity 6 renamed <span class='ui'>velocity</span> to <span class='ui'>linearVelocity</span>. If Unity underlines <span class='ui'>velocity</span> with a warning, use the new name. The practice editor accepts both.",
+   task:"Type the velocity line inside Update(), Save, and press Play in Unity. Watch the bird fly away.",
+   done:s=>s.f.constFly,
+   hint:s=>!(s.saved.B&&s.linked)?["bCatch","The script needs the myRigidBody reference from Step 4 first. Press Catch me up."]:s.saved.C===null?(s.tab!=="code"?["pt-code","Open the BirdScript.cs tab."]:lineOK("C")?["save","The line is right. Press Save."]:["slot-C","Type this inside Update():  "+LINE.C]):s.saved.D?["slot-D","For this step, clear the if line so the velocity line runs every frame, then Save."]:s.tab!=="unity"?["pt-unity","Saved. Open the Unity tab."]:["play","Press Play."],
+   quiz:{q:"The velocity line sits directly in Update() with no condition. What does the bird do?",o:["Falls normally","Flies up constantly","Stays still","Moves left"],a:1,why:"Update runs every frame, so the upward speed is set again and again and gravity never wins."} },
+
+ { title:"Introduction to If Statements", short:"If", lede:"The fundamental gate of programming.",
+   idea:"An <b>if statement</b> is like a gate. You surround some code with a fence (curly brackets). Every frame that code is ignored <b>unless</b> the condition written on the gate is met. Then the gate opens and the code runs.",
+   widget:"gate",
+   dos:["Find the velocity line inside Update().","Think: when should the bird go up? Only when the player presses a key.","That “only when” is what an if statement expresses."],
+   vids:[{v:7,title:"The if statement is a gate",cap:"Fig 7: Understanding if statements as gates"}],
+   tr:"It's time to use the most fundamental bit of programming: the if statement. An if statement is like a gate. You can surround some code with a fence (curly brackets). Every frame that code will be completely ignored unless the game meets the specified condition written on the gate - in which case the gate opens and the code is read and executed.",
+   tipT:"The gate analogy", tip:"Think of curly brackets { } as fences around your code. The condition in parentheses ( ) is the key to the gate. Only when the condition is true does the gate open!",
+   task:"In the gate demo in the lesson, make the condition true and watch the fenced code light up.",
+   done:s=>s.f.gate, hint:s=>["gatew","Press the button in the gate demo to make the condition true."],
+   quiz:{q:"When does the code inside an if statement’s curly brackets run?",o:["Always","Never","Only when the condition is true","Only the first time"],a:2,why:"A false condition keeps the gate shut and the code is skipped."} },
+
+ { title:"Detecting Space Bar Input", short:"Input", lede:"Using Unity’s Input system.",
+   idea:"To know when the player presses the space bar we talk to Unity itself, through its <b>Input</b> system. <span class='ui'>Input.GetKeyDown(KeyCode.Space)</span> asks Unity: “Was the space bar pressed on this frame?” We check whether that equals <span class='ui'>true</span>.",
+   code:`void Update()\n{\n    // Check if space bar was pressed this frame\n    if (Input.GetKeyDown(KeyCode.Space) == true)\n    {\n        // Flap! Add upward velocity\n        myRigidBody.velocity = Vector2.up * 10;\n    }\n}`,
+   dos:["Above the velocity line, type the <span class='ui'>if</span> line shown above.","Put the velocity line between a <span class='ui'>{</span> and a <span class='ui'>}</span>.","Save the script."],
+   vids:[{v:8,title:"Ask Unity about the space bar",cap:"Fig 8: Detecting space bar input"}],
+   tr:"This time we are not talking to a component, we are actually talking to Unity itself - specifically its Input system. We will write Input, then GetKeyDown, and in brackets KeyCode.Space. This asks Unity if the space bar has been pressed on this frame.",
+   tipT:"Single vs double equals", tip:"= (single) assigns a value. == (double) checks if two things are equal. In conditions, always use ==!",
+   task:"Type the if line above the velocity line (the practice editor adds the curly brackets for you), then Save.",
+   done:s=>s.saved.D&&s.saved.C!==null,
+   hint:s=>s.saved.C===null&&!lineOK("C")?["bCatch","The velocity line from Step 6 is missing. Press Catch me up."]:s.tab!=="code"?["pt-code","Open the BirdScript.cs tab."]:lineOK("D")?["save","The line is right. Press Save."]:["slot-D","Type this above the velocity line:  "+LINE.D],
+   quiz:{q:"Which one checks whether two things are equal?",o:["=","==","=>","!="],a:1,why:"A single = stores a value. A double == compares."} },
+
+ { title:"Testing the Flap Mechanic", short:"Flap", lede:"Your bird now responds to input!",
+   idea:"Now, every frame, the game goes to the gate and asks: “Has the space bar just been pressed?” If yes, the code fires and the bird flaps upward. If not, it skips the code in the curly brackets and tries again next frame.",
+   dos:["Go back to Unity and press Play.","Tap <kbd>Space</kbd> again and again to keep the bird in the air.","Stop the game when you are done."],
+   vids:[{v:9,title:"Tada! The bird flaps",cap:"Fig 9: Testing the flap mechanic in action"}],
+   tr:"Now in Update, every frame the game will go to the gate and be asked: 'Has the space bar just been pressed?' If yes, the code will fire and the bird will flap. If not, it will skip the code in the curly brackets and try again next frame. Tada! The bird goes up when we press space!",
+   tipT:"Success!", tip:"You've created a character that responds to player input! The bird falls with gravity and flaps up when you press space - the core mechanic of Flappy Bird!",
+   task:"Press Play in Unity, then flap at least 3 times with the Space key (or the SPACE button on screen).",
+   done:s=>s.f.flaps>=3,
+   hint:s=>!(s.saved.D&&s.saved.C!==null&&s.linked)?["bCatch","The script is not finished yet. Press Catch me up."]:s.tab!=="unity"?["pt-unity","Open the Unity tab."]:!s.playing?["play","Press Play."]:["spacebtn","Tap Space on your keyboard, or click the SPACE button."],
+   quiz:{q:"On a frame where Space was NOT pressed, what happens to the code inside the curly brackets?",o:["It runs anyway","It is skipped, and Unity checks again next frame","The game stops","It runs twice"],a:1,why:"The gate stays shut for that frame."} },
+
+ { title:"Creating Flap Strength Variable", short:"Variable", lede:"The smart way to adjust values.",
+   idea:"Changing the 10 in the script every time you want to try a different speed is tedious. The smart solution: create a <b>public float</b> variable called flapStrength and use it instead of the hard-coded number.",
+   code:`public class BirdScript : MonoBehaviour\n{\n    public Rigidbody2D myRigidBody;\n    public float flapStrength; // Appears in Inspector!\n\n    void Update()\n    {\n        if (Input.GetKeyDown(KeyCode.Space))\n        {\n            myRigidBody.velocity = Vector2.up * flapStrength;\n        }\n    }\n}`,
+   dos:["Under the myRigidBody line, declare <span class='ui'>public float flapStrength;</span>","In the velocity line, replace <span class='ui'>10</span> with <span class='ui'>flapStrength</span>.","Save the script."],
+   vids:[{v:10,title:"Replace 10 with a variable",cap:"Fig 10: Creating the flapStrength variable"}],
+   tr:"Instead of changing the multiplier from 10 to 6, going back to Unity, playing... it's not a really smart way. The best way is to declare a public reference, a float, and name it flapStrength. This variable is going to replace the value 10 in our script.",
+   tipT:"Pro tip", tip:"A float is a number that can have decimals, such as 7.5. Speeds and sizes are usually floats.",
+   task:"Declare public float flapStrength, change the 10 in the velocity line to flapStrength, then Save.",
+   done:s=>s.saved.E&&s.saved.C==="flapStrength",
+   hint:s=>s.tab!=="code"?["pt-code","Open the BirdScript.cs tab."]:!lineOK("E")?["slot-E","Type this under the myRigidBody line:  "+LINE.E]:(parseSlot("C",s.slots.C)||{}).mult!=="flapStrength"?["slot-C","Change the velocity line to:  "+LINE.C2]:["save","Both lines are right. Press Save."],
+   quiz:{q:"Why use a flapStrength variable instead of writing 10 in the code?",o:["It makes the bird yellow","You can tune the value in the Inspector without editing the script","Numbers are not allowed in C#","It makes the game run faster"],a:1,why:"Public variables can be changed from Unity while you test."} },
+
+ { title:"Adjusting Values in the Inspector", short:"Tune", lede:"No more script editing for tweaks!",
+   idea:"The flapStrength variable now appears in the Inspector, starting at 0. Change it to 10 (or any value), play the game, and see the result at once. No need to go back to the script. This is the professional way to tune game values.",
+   dos:["In Unity, select the Bird. Find <span class='ui'>Flap Strength</span> on the Bird Script. It says 0.","Type <span class='ui'>10</span> and press Play. Flap.","Try 5, then 15. Which feels best?"],
+   vids:[{v:11,title:"Tune it in the Inspector",cap:"Fig 11: Adjusting flapStrength in the Inspector"}],
+   tr:"If we go back to Unity you will see on the Inspector side that a component flapStrength is added, initialized to zero. We're going to change it to 10 and play the game. No need to go back to script and change it there! We can play with this flapStrength component, increase it, decrease it, and you will see the velocity of our bird without worrying about changing the script.",
+   tipT:"Pro tip", tip:"If the bird does not react to Space, check Flap Strength first. A value of 0 means every flap has zero power.",
+   task:"In Unity, set Flap Strength to a number above 0, press Play, and flap.",
+   done:s=>s.f.tuned,
+   hint:s=>!(s.saved.E&&s.saved.C==="flapStrength"&&s.saved.D&&s.linked)?["bCatch","The script is not finished yet. Press Catch me up."]:s.tab!=="unity"?["pt-unity","Open the Unity tab."]:s.sel!=="bird"?["row-bird","Select Bird in the Hierarchy."]:!(s.flap>0)?["flapin","Type 10 in the Flap Strength field."]:!s.playing?["play","Press Play."]:["spacebtn","Tap Space, or click the SPACE button."],
+   quiz:{q:"Flap Strength shows 0 in the Inspector. You press Play and tap Space. The bird does not rise. Why?",o:["The Space key is broken","Up times 0 is no movement: the value needs to be above 0","The script was deleted","Gravity is off"],a:1,why:"The script multiplies the up direction by Flap Strength. Zero strength, zero flap."} }
+];
+
+/* ------------------------------------------------------------------ state */
+const KEY = "mac280-scripting-practice-v1";
+const noSave = () => ({A:null,B:false,C:null,D:false,E:false});
+const fresh = () => ({slots:{A:"",B:"",C:"",D:"",E:""}, saved:noSave(), dirty:false, linked:false, flap:0, tab:"code", sel:null, view:"scene", playing:false,
+                      f:{counted:false,nameSeen:false,looked:false,vecUp:false,constFly:false,gate:false,flaps:0,tuned:false}});
+let S = fresh(), step = 0, done = new Set(), answered = {};
+let ui = {msg:"Welcome. BirdScript.cs is open, as Unity created it.", err:false, fb:"", fbc:"", pick:false, vx:1, vy:0, gate:false};
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { S = Object.assign(fresh(), d.S, {playing:false}); S.f = Object.assign(fresh().f, (d.S||{}).f); S.slots = Object.assign(fresh().slots, (d.S||{}).slots); S.saved = Object.assign(noSave(), (d.S||{}).saved);
+  step = Math.min(N-1, d.step|0); done = new Set(d.done||[]); answered = d.answered||{}; } } catch(e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({S, step, done:[...done], answered})); } catch(e) {} }
+const $ = id => document.getElementById(id);
+
+/* ------------------------------------------------------------------ the "compiler" */
+const RX = {
+  A:/^gameObject\.name\s*=\s*"([^"]*)"\s*;$/,
+  B:/^public\s+Rigidbody2D\s+myRigidBody\s*;$/,
+  C:/^myRigidBody\.(?:velocity|linearVelocity)\s*=\s*(?:Vector2\.up|new\s+Vector2\s*\(\s*0\s*,\s*1\s*\))\s*\*\s*(flapStrength|\d+(?:\.\d+)?)f?\s*;$/,
+  D:/^if\s*\(\s*Input\.GetKeyDown\s*\(\s*KeyCode\.Space\s*\)\s*(?:==\s*true\s*)?\)$/,
+  E:/^public\s+float\s+flapStrength\s*;$/ };
+function parseSlot(k, text){ const t = text.trim(); if (!t) return null; const m = RX[k].exec(t); if (!m) return {bad:true};
+  return k==="A" ? {name:m[1]} : k==="C" ? {mult:m[1]==="flapStrength" ? "flapStrength" : parseFloat(m[1])} : {ok:true}; }
+const lineOK = k => { const r = parseSlot(k, S.slots[k]); return !!r && !r.bad; };
+function diagnose(k, text){
+  const t = text.trim(), sq = t.replace(/\s/g,"");
+  if (k==="D") { if (t.endsWith(";")) return "No semicolon after an if ( ... ) line.";
+    if (!/^if\b/.test(t)) return "Start the line with the word if.";
+    if (/\)=true|\)=[^=]/.test(sq)) return "A single = assigns a value. To compare, use ==.";
+    if (/GetKey\(/.test(t)) return "GetKey is true the whole time the key is held. Use GetKeyDown for one press.";
+    if (!sq.includes("Input.GetKeyDown(KeyCode.Space)")) return "Check the capitals and brackets: Input.GetKeyDown(KeyCode.Space)";
+    return "Check the round brackets: if ( ... ) needs one opening and one closing bracket around the whole condition."; }
+  if (!t.endsWith(";")) return "Every statement ends with a semicolon ;";
+  if (k==="A") { if (!/gameObject/.test(t)) return /gameobject/i.test(t) ? "C# is case-sensitive: gameObject has a small g and a capital O." : "Start with gameObject.name";
+    if (/==/.test(t)) return "Use a single = here: you are giving the name a new value.";
+    if (!/"[^"]*"/.test(t)) return "Text goes inside double quotes, like \"MAC280\".";
+    return "Expected:  " + LINE.A; }
+  if (k==="B") { if (!/^public\b/.test(t)) return "Start with public, or the field will not appear in the Inspector.";
+    if (!/\bRigidbody2D\b/.test(t)) return "The type is Rigidbody2D: capital R, small b, and 2D at the end.";
+    if (!/\bmyRigidBody\b/.test(t)) return "Name the reference myRigidBody, spelled exactly like that.";
+    return "Expected:  " + LINE.B; }
+  if (k==="C") { if (!/^myRigidBody\./.test(t)) return "Start with the reference and a dot: myRigidBody.velocity";
+    if (/\.Velocity\b/.test(t)) return "velocity starts with a small v.";
+    if (/==/.test(t)) return "Use a single = here: you are setting the velocity.";
+    if (!/Vector2\.up|new\s+Vector2/.test(t)) return "Use Vector2.up for the direction (capital V).";
+    if (!/\*/.test(t)) return "Multiply by a number with * to set the speed, for example * 10.";
+    return "After the * put a number or flapStrength, then a semicolon."; }
+  if (!/^public\b/.test(t)) return "Start with public so it appears in the Inspector.";
+  if (!/\bfloat\b/.test(t)) return "The type is float, all in small letters.";
+  if (!/\bflapStrength\b/.test(t)) return "Name it flapStrength: small f, capital S.";
+  return "Expected:  " + LINE.E;
+}
+function compile(){
+  const r = {}, lab = {A:"the Start() line", B:"the myRigidBody line", C:"the velocity line", D:"the if line", E:"the flapStrength line"};
+  for (const k of "BEADC") { r[k] = parseSlot(k, S.slots[k]); if (r[k] && r[k].bad) return {err:"Error in " + lab[k] + ". " + diagnose(k, S.slots[k]), slot:k}; }
+  if (r.C && !r.B) return {err:"error CS0103: The name 'myRigidBody' does not exist in the current context. Declare it first (Step 4).", slot:"B"};
+  if (r.C && r.C.mult==="flapStrength" && !r.E) return {err:"error CS0103: The name 'flapStrength' does not exist in the current context. Declare it first.", slot:"E"};
+  return {saved:{A:r.A ? r.A.name : null, B:!!r.B, C:r.C ? r.C.mult : null, D:!!r.D, E:!!r.E}};
+}
+function doSave(){
+  const c = compile();
+  if (c.err) { ui.fb = c.err + " Unity keeps using the last version that worked."; ui.fbc = "err"; ui.msg = "Compile error in BirdScript.cs. Fix it before pressing Play."; ui.err = true; }
+  else { S.saved = c.saved; S.dirty = false; if (!c.saved.B) S.linked = false; ui.fb = "Saved. Unity recompiled the script. Open the Unity tab to test it."; ui.fbc = "ok"; ui.msg = "BirdScript.cs saved and compiled."; ui.err = false; }
+  refresh();
+}
+
+/* ------------------------------------------------------------------ lesson rendering */
+function renderRail(){
+  $("rail").innerHTML = STEPS.map((s,i)=>`<button class="pip ${i===step?"on":""} ${done.has(i)?"done":""}" data-go="${i}" ${i===step?'aria-current="step"':""}>
+    <span class="n">${done.has(i)?"✓":i+1}</span><span class="t">${s.short}</span></button>`).join("");
+  $("count").textContent = done.size; $("bar").style.width = (done.size/N*100)+"%";
+}
+const DIR = {"0,1":"Move Up","0,-1":"Move Down","1,0":"Move Right","-1,0":"Move Left","0,0":"No movement","1,1":"Up and right","-1,1":"Up and left","1,-1":"Down and right","-1,-1":"Down and left"};
+function vecWidget(){
+  const b = (ax,v) => `<button data-${ax}="${v}" class="${ui["v"+ax[1]]===v?"on":""}">${v}</button>`;
+  return `<div class="widget" id="vecw"><svg width="150" height="150" viewBox="-75 -75 150 150" role="img" aria-label="Arrow showing the direction of the vector">
+      <rect x="-74" y="-74" width="148" height="148" rx="10" fill="#EEF3F9" stroke="#D9E3EE"/><path d="M-70 0H70M0 -70V70" stroke="#B7C4D4" stroke-width="1.5"/>
+      <text x="62" y="-6" font-size="12" fill="#4A5A75">X</text><text x="6" y="-62" font-size="12" fill="#4A5A75">Y</text>
+      ${ui.vx||ui.vy?`<line x1="0" y1="0" x2="${ui.vx*50}" y2="${-ui.vy*50}" stroke="#12203A" stroke-width="5" stroke-linecap="round"/><circle cx="${ui.vx*50}" cy="${-ui.vy*50}" r="9" fill="#FFC93C" stroke="#12203A" stroke-width="3"/>`:""}
+      <circle r="5" fill="#12203A"/></svg>
+    <div class="ctl"><div>X ${b("vx",-1)}${b("vx",0)}${b("vx",1)}</div><div>Y ${b("vy",-1)}${b("vy",0)}${b("vy",1)}</div>
+      <div class="out">Vector2(${ui.vx}, ${ui.vy}) → ${DIR[ui.vx+","+ui.vy]}</div></div></div>`;
+}
+function gateWidget(){
+  return `<div class="widget"><div class="gate ${ui.gate?"open":""}" id="gatew"><button data-gate="1">Condition is ${ui.gate?"TRUE — gate open":"FALSE — gate shut"} (click to change)</button>
+    <pre>if (condition)\n{\n<span class="in">    // the fenced code\n    ${ui.gate?"runs this frame":"is skipped this frame"}</span>}</pre></div></div>`;
+}
+function renderLesson(){
+  const s = STEPS[step], q = s.quiz, ans = answered[step];
+  $("lesson").innerHTML = `
+    <p class="kicker">Step ${step+1} of ${N}</p><h2>${esc(s.title)}</h2><p class="lede">${s.lede}</p>
+    <div class="finish ${done.size===N&&step===N-1?"on":""}"><h3>Tutorial complete!</h3>
+      <p>Excellent work! You've learned the fundamentals of C# scripting in Unity, from accessing GameObjects to handling player input and creating responsive game mechanics. Summary:</p>
+      <ol><li>Start() runs once, Update() runs every frame</li><li>Access GameObject properties via gameObject.name</li><li>Create public references to access components</li><li>Vector2 represents 2D coordinates (X, Y)</li><li>Use velocity to control movement speed/direction</li><li>If statements control when code executes</li><li>Input.GetKeyDown detects key presses</li><li>Public variables appear in the Inspector for easy tweaking</li></ol></div>
+    <section class="blk"><h3><span class="tag">Idea</span>What is going on</h3><p>${s.idea}</p>
+      ${s.feats?`<ul class="feats" style="margin-top:12px">${s.feats.map(f=>`<li><b>${f[0]}</b>${f[1]}</li>`).join("")}</ul>`:""}
+      ${s.widget==="vec"?vecWidget():s.widget==="gate"?gateWidget():""}</section>
+    ${s.code?`<section class="blk"><h3><span class="tag">Code</span>BirdScript.cs</h3><pre class="code">${hl(s.code)}</pre>${s.note?`<p style="margin-top:10px;font-size:15px;color:var(--soft)">${s.note}</p>`:""}</section>`:""}
+    <section class="blk"><h3><span class="tag watch">Watch</span>${s.vids.length>1?"Two short clips":"Short clip"}</h3>
+      <div class="vids">${s.vids.map((v,i)=>`<div class="vid"><figure><div class="frame" id="frame${i}">
+        <button class="poster" data-play="${i}" aria-label="Play video: ${esc(v.title)}"><span><span class="play"></span><strong>${esc(v.title)}</strong><span>Click to play here</span></span></button></div>
+        <figcaption><span>${esc(v.cap)}</span><button data-replay="${i}">Restart clip</button></figcaption></figure></div>`).join("")}</div>
+      <details class="tr"><summary>Read what is said in the video</summary><p>“${esc(s.tr)}”</p></details></section>
+    <section class="blk"><h3><span class="tag do">Do</span>In your own Unity project</h3><ol class="dos">${s.dos.map(d=>`<li><span>${d}</span></li>`).join("")}</ol></section>
+    <div class="tip"><b>${esc(s.tipT)}</b>${esc(s.tip)}</div>
+    <section class="blk"><h3><span class="tag check">Check</span>Quick question</h3><p><b>${esc(q.q)}</b></p>
+      <div class="opts">${q.o.map((o,i)=>`<button class="opt ${ans===q.a&&i===q.a?"right":""}" data-opt="${i}">${esc(o)}</button>`).join("")}</div>
+      <p class="why" id="why" aria-live="polite">${ans===q.a?"Correct. "+esc(q.why):""}</p></section>
+    <div class="nav"><button class="btn ghost" data-nav="-1" ${step===0?"disabled":""}>← Previous</button>
+      <small>Step ${step+1} of ${N}</small>
+      <button class="btn" data-nav="1" ${step===N-1?"disabled":""}>Next →</button></div>`;
+}
+function playVideo(i){
+  const v = STEPS[step].vids[i], src = V[v.v] + (V[v.v].includes("?") ? "&" : "?") + "autoplay=1";
+  $("frame"+i).innerHTML = `<iframe src="${esc(src)}" title="${esc(v.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+}
+function go(n){ if (S.playing) stop(); step = Math.max(0, Math.min(N-1, n)); ui.pick = false; ui.fb = ""; $("hintline").textContent = ""; renderAll(); save(); window.scrollTo({top:0}); }
+
+/* ------------------------------------------------------------------ practice: code tab */
+const INTRO = {A:1, B:3, C:5, D:7, E:9}, HOLD = {A:"type the Start() line here", B:"declare the reference here", C:"type the velocity line here", D:"type the if line here", E:"declare flapStrength here"};
+const showSlot = k => step >= INTRO[k] || S.slots[k].trim() !== "";
+const curSlots = () => step===9 ? ["E","C"] : Object.keys(INTRO).filter(k => INTRO[k]===step);
+function renderCode(){
+  let n = 0; const L = [];
+  const line = t => L.push(`<div class="ln"><span class="no">${++n}</span><span class="tx">${hl(t)}</span></div>`);
+  const slot = (k, ind) => { if (!showSlot(k)) return; const r = parseSlot(k, S.slots[k]);
+    L.push(`<div class="ln slot ${curSlots().includes(k)?"cur":""} ${r?(r.bad?"bad":"good"):""}" id="wrap-${k}"><span class="no">${++n}</span><span class="tx"><span class="ind">${ind}</span><input id="slot-${k}" data-slot="${k}" value="${esc(S.slots[k])}" placeholder="// ${HOLD[k]}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${HOLD[k]}"></span></div>`); };
+  const hasIf = S.slots.D.trim() !== "";
+  line("using UnityEngine;"); line(""); line("public class BirdScript : MonoBehaviour"); line("{");
+  slot("B","    "); slot("E","    "); if (showSlot("B")||showSlot("E")) line("");
+  line("    // Start is called before the first frame update"); line("    void Start()"); line("    {"); slot("A","        "); if (!showSlot("A")) line(""); line("    }"); line("");
+  line("    // Update is called once per frame"); line("    void Update()"); line("    {");
+  slot("D","        "); if (hasIf) line("        {"); slot("C", hasIf ? "            " : "        "); if (hasIf) line("        }"); if (!showSlot("C")&&!showSlot("D")) line("");
+  line("    }"); line("}");
+  $("pane").innerHTML = `<div class="ed" id="ed">${L.join("")}</div><div class="edbar"><button id="save" data-act="save">Save (Ctrl+S)</button><span class="fb ${ui.fbc}" id="fb" aria-live="polite">${esc(ui.fb || (curSlots().length ? "Type in the yellow box, then press Save." : "Nothing to type in this step."))}</span></div>`;
+}
+
+/* ------------------------------------------------------------------ practice: Unity tab */
+const vec = (l,a) => `<div class="f"><span>${l}</span><div class="v">${a.map(x=>`<span class="n">${x}</span>`).join("")}</div></div>`;
+const ro = (l,v) => `<div class="f"><span>${l}</span><div class="v"><span class="n">${v}</span></div></div>`;
+let RT = {name:"Bird", start:0, update:0};
+function renderUnityTab(){
+  const selB = S.sel==="bird", nm = S.playing ? RT.name : "Bird";
+  let insp = `<div class="empty">Select an object in the Hierarchy to see its components here.</div>`;
+  if (S.sel==="cam") insp = `<div class="nm"><input value="Main Camera" disabled aria-label="Name"></div><div class="comp"><b>Transform</b>${vec("Position",[0,0,-10])}</div><div class="comp"><b>Camera</b>${ro("Size",5)}</div>`;
+  if (selB) insp = `<div class="nm"><input id="nmshow" value="${esc(nm)}" disabled aria-label="Name"></div>
+     <div class="comp"><b>Transform</b></div>
+     <div class="comp"><b>Sprite Renderer</b></div>
+     <div class="comp"><b id="rbh" draggable="true" title="Drag me onto a field">Rigidbody 2D <span style="font-weight:400;color:#9A9A9A">⠿ drag</span></b>${ro("Gravity Scale",1)}</div>
+     <div class="comp"><b>Circle Collider 2D</b></div>
+     <div class="comp"><b>Bird Script (Script)</b>${ro("Script","BirdScript")}
+       ${S.saved.B?`<div class="f"><span>My Rigid Body</span><div class="v"><button class="slot ${S.linked?"full":""}" id="ref" data-act="ref">${S.linked?"Bird (Rigidbody 2D)":"None (Rigidbody 2D)"}</button></div></div>
+          ${ui.pick?`<div class="pop" style="right:0;top:auto;position:relative;margin-top:2px"><button data-act="unlink">None</button><button data-act="link">Bird (Rigidbody 2D)</button></div>`:""}`:`<p class="practice-note" style="padding:4px 0">No fields yet. The script has no public variables.</p>`}
+       ${S.saved.E?`<div class="f"><span>Flap Strength</span><div class="v"><input type="number" id="flapin" aria-label="Flap Strength" min="0" max="30" step="1" value="${S.flap}"></div></div>`:""}</div>`;
+  $("pane").innerHTML = `<div class="unity phys ${S.playing?"playing":""}" id="unity">
+    <div class="mbar"><button>File</button><button>Edit</button><button>Assets</button><button>GameObject</button><button>Component</button><button>Window</button><button>Help</button></div>
+    <div class="playbar"><button id="play" data-act="play" class="${S.playing?"on":""}" aria-label="${S.playing?"Stop":"Play"}">${S.playing?"■":"▶"}</button><button disabled aria-label="Pause">❚❚</button><button disabled aria-label="Step">▶❚</button></div>
+    <div class="pan" id="hier"><div class="ph">Hierarchy</div><div class="rows"><div class="row scene">▾ SampleScene</div>
+        <button class="row ${S.sel==="cam"?"sel":""}" data-act="sel" data-s="cam">Main Camera</button>
+        <button class="row ${selB?"sel":""}" id="row-bird" data-act="sel" data-s="bird">${esc(nm)}</button></div></div>
+    <div class="pan view"><div class="tabs"><button data-act="view" data-v="scene" class="${S.view==="scene"?"on":""}"># Scene</button><button data-act="view" data-v="game" class="${S.view==="game"?"on":""}">▣ Game</button></div>
+      <div class="tools">${S.playing?`<b style="color:#8FD0FF">Play mode</b><button class="keycap" id="spacebtn" data-act="flapbtn">SPACE</button>`:(S.view==="game"?"Full HD (1920x1080)":"Shaded • 2D")}</div>
+      <div class="stagewrap"><div class="pstage ${S.view}" id="pstage"><div class="birdbox" id="birdbox"><img src="${BIRD}" alt="The bird"></div><div class="outnote" id="outnote" hidden></div></div></div></div>
+    <div class="pan insp"><div class="ph">Inspector</div><div class="body">${insp}</div></div>
+    <div class="pan proj"><div class="ph">Project</div><div class="assets"><div class="asset"><div class="ic"><div class="folder"></div></div>Scenes</div>
+      <div class="asset"><div class="ic"><img src="${BIRD}" alt=""></div>bird.png</div>
+      <button class="asset" data-act="opencode"><div class="ic"><div class="cs">C#</div></div>BirdScript</button></div></div>
+    <div class="status ${ui.err?"err":""}" id="status">${esc(ui.msg)}</div></div>`;
+  place();
+}
+function renderPractice(){
+  $("ptabs").innerHTML = `<button id="pt-code" data-tab="code" class="${S.tab==="code"?"on":""}">BirdScript.cs ${S.dirty?'<span class="dot" title="Unsaved changes">●</span>':""}</button><button id="pt-unity" data-tab="unity" class="${S.tab==="unity"?"on":""}">Unity</button>`;
+  if (S.tab==="code") renderCode(); else renderUnityTab();
+}
+function renderTask(){
+  const s = STEPS[step], ok = done.has(step);
+  $("taskText").textContent = s.task; $("task").classList.toggle("done", ok); $("taskOk").textContent = ok ? "✓ Done" : "Not done yet";
+}
+function check(){ const s = STEPS[step]; if (!done.has(step) && s.done(S)) { done.add(step); if (!ui.err) ui.msg = "Step "+(step+1)+" complete. Nice work!"; return true; } return false; }
+function afterCheck(){ renderTask(); renderRail(); if (done.size===N && step===N-1 && !document.querySelector(".finish.on")) renderLesson(); }
+function renderAll(){ check(); renderRail(); renderLesson(); renderPractice(); renderTask(); }
+function refresh(){ check(); renderPractice(); afterCheck(); save(); }
+
+/* ------------------------------------------------------------------ play mode */
+const Y0 = 120, UNIT = 33; let P = {y:Y0, v:0, out:false}, last = 0, press = false, scriptOff = false;
+function place(){ const b = $("birdbox"); if (b) b.style.top = P.y + "px";
+  const o = $("outnote"); if (o) { o.hidden = !(S.playing && P.out); o.textContent = P.y < 0 ? "The bird flew out of view. Press Stop to bring it back." : "The bird fell out of view. Press Stop to bring it back."; }
+  const st = $("status"); if (st && S.playing && !ui.err) st.textContent = "Start() ran " + RT.start + " time • Update() ran " + RT.update + " times"; }
+function play(){
+  S.playing = true; S.view = "game"; P = {y:Y0, v:0, out:false}; last = 0; press = false; RT = {name:"Bird", start:1, update:0}; ui.err = false; scriptOff = false;
+  if (S.saved.A !== null) { RT.name = S.saved.A; S.f.nameSeen = true; }
+  if (S.saved.C !== null && !S.linked) { scriptOff = true; ui.err = true; ui.msg = "UnassignedReferenceException: The variable myRigidBody of BirdScript has not been assigned. Drag the Rigidbody 2D into its field."; }
+  else ui.msg = "Play mode.";
+  requestAnimationFrame(tick);
+}
+function stop(){ S.playing = false; P = {y:Y0, v:0, out:false}; if (!ui.err) ui.msg = "Stopped. Everything is back the way it was before Play" + (S.saved.A!==null ? ", including the name." : "."); }
+function tick(now){
+  if (!S.playing) return;
+  const dt = last ? Math.min(0.033, (now-last)/1000) : 0; last = now; const st = $("pstage");
+  if (st && dt) {
+    RT.update++; let changed = false;
+    if (RT.update > 60 && !S.f.counted) { S.f.counted = true; changed = true; }
+    if (!P.out) {
+      const m = S.saved.C==="flapStrength" ? (+S.flap||0) : S.saved.C;
+      if (S.saved.C !== null && !scriptOff) {
+        if (!S.saved.D) { P.v = -m*UNIT; if (m>0 && P.y < Y0-40 && !S.f.constFly) { S.f.constFly = true; changed = true; } }
+        else if (press) { P.v = -m*UNIT; if (m>0) { S.f.flaps++; changed = true; if (S.saved.C==="flapStrength" && !S.f.tuned) S.f.tuned = true; } }
+      }
+      P.v += 900*dt; P.y += P.v*dt;
+      if (P.y > st.clientHeight + 60 || P.y < -60) P.out = true;
+    }
+    press = false;
+    if (changed) { if (check()) { afterCheck(); } save(); }
+  }
+  place(); requestAnimationFrame(tick);
+}
+function flap(){ if (!S.playing) return; press = true; const k = $("spacebtn"); if (k) { k.classList.add("down"); setTimeout(()=>k.classList.remove("down"), 110); } }
+
+/* ------------------------------------------------------------------ practice events */
+$("ptabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; if (S.playing && b.dataset.tab==="code") stop(); S.tab = b.dataset.tab; ui.pick = false; refresh(); });
+$("pane").addEventListener("input", e => {
+  const t = e.target, k = t.dataset.slot;
+  if (k) { S.slots[k] = t.value; S.dirty = true; const r = parseSlot(k, t.value), w = $("wrap-"+k), fb = $("fb");
+    w.classList.toggle("good", !!r && !r.bad); w.classList.toggle("bad", !!r && r.bad);
+    fb.className = "fb " + (r ? (r.bad ? "err" : "ok") : ""); fb.textContent = !r ? "Empty line." : r.bad ? diagnose(k, t.value) : "That line looks right. Press Save.";
+    const tab = $("pt-code"); if (tab && !tab.querySelector(".dot")) tab.insertAdjacentHTML("beforeend", '<span class="dot" title="Unsaved changes">●</span>'); save(); return; }
+  if (t.id==="flapin") { S.flap = Math.max(0, Math.min(30, parseFloat(t.value) || 0)); save(); }
+});
+$("pane").addEventListener("change", e => { if (e.target.dataset.slot === "D") { const r = parseSlot("D", S.slots.D); ui.fb = !r ? "" : r.bad ? diagnose("D", S.slots.D) : "That line looks right. Press Save."; ui.fbc = r ? (r.bad ? "err" : "ok") : ""; renderPractice(); const i = $("slot-C"); if (i) i.focus(); } });
+$("pane").addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="s" && S.tab==="code") { e.preventDefault(); doSave(); }
+  else if (e.key==="Enter" && e.target.dataset.slot) { e.preventDefault(); e.target.blur(); }
+});
+$("pane").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"), a = b && b.dataset.act;
+  if (!a) { if (S.playing && e.target.closest("#pstage")) flap(); return; }
+  if (a==="save") return doSave();
+  if (a==="flapbtn") return flap();
+  if (a==="play") { if (S.playing) stop(); else play(); }
+  else if (a==="sel") { S.sel = b.dataset.s; ui.pick = false; if (S.sel==="bird") S.f.looked = true; if (!S.playing) { ui.msg = b.textContent + " selected."; ui.err = false; } }
+  else if (a==="view") S.view = b.dataset.v;
+  else if (a==="ref") ui.pick = !ui.pick;
+  else if (a==="link") { S.linked = true; ui.pick = false; ui.msg = "My Rigid Body now points at the Bird’s Rigidbody 2D. The script can send it commands."; ui.err = false; }
+  else if (a==="unlink") { S.linked = false; ui.pick = false; ui.msg = "My Rigid Body is empty again."; }
+  else if (a==="opencode") { if (S.playing) stop(); S.tab = "code"; }
+  refresh();
+});
+$("pane").addEventListener("dragstart", e => { if (e.target.closest("#rbh")) { e.dataTransfer.setData("text/plain","rb"); e.dataTransfer.effectAllowed = "link"; } });
+$("pane").addEventListener("dragover", e => { const s = e.target.closest("#ref"); if (s) { e.preventDefault(); s.classList.add("over"); } });
+$("pane").addEventListener("dragleave", e => { const s = e.target.closest("#ref"); if (s) s.classList.remove("over"); });
+$("pane").addEventListener("drop", e => { const s = e.target.closest("#ref"); if (s) { e.preventDefault(); S.linked = true; ui.pick = false; ui.msg = "My Rigid Body now points at the Bird’s Rigidbody 2D."; ui.err = false; refresh(); } });
+
+$("bHint").addEventListener("click", () => {
+  if (done.has(step)) { $("hintline").textContent = "This step is already done. Go on to the next one."; return; }
+  const [id, text] = STEPS[step].hint(S); $("hintline").textContent = text;
+  const el = $(id); if (el) { el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse"); el.scrollIntoView({block:"nearest"}); }
+});
+$("bCatch").addEventListener("click", () => {
+  if (S.playing) stop();
+  if (step>=2) S.slots.A = S.slots.A.trim() && lineOK("A") ? S.slots.A : LINE.A;
+  if (step>=4) { S.slots.B = LINE.B; S.linked = true; }
+  if (step>=6 && !lineOK("C")) S.slots.C = LINE.C;
+  if (step>=8 && !lineOK("D")) S.slots.D = LINE.D;
+  if (step>=10) { S.slots.E = LINE.E; S.slots.C = LINE.C2; }
+  if (step===5) S.slots.D = "";
+  for (const k of "ABCDE") if (S.slots[k].trim() && !lineOK(k)) S.slots[k] = "";
+  const c = compile(); if (c.saved) { S.saved = c.saved; S.dirty = false; if (!c.saved.B) S.linked = false; }
+  S.sel = "bird"; ui.err = false; ui.fb = ""; ui.msg = step<2 ? "Nothing to set up for this step." : "The script now has everything from the earlier steps, saved. Do this step yourself.";
+  $("hintline").textContent = ""; refresh();
+});
+$("bReset").addEventListener("click", () => { if (S.playing) stop(); S = fresh(); ui = Object.assign(ui, {msg:"Practice reset. Your completed steps are kept.", err:false, fb:"", fbc:"", pick:false}); refresh(); });
+
+/* ------------------------------------------------------------------ lesson events */
+$("rail").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(+b.dataset.go); });
+$("lesson").addEventListener("click", e => {
+  const t = e.target.closest("[data-play],[data-replay],[data-opt],[data-nav],[data-vx],[data-vy],[data-gate]"); if (!t) return;
+  const d = t.dataset;
+  if (d.play!==undefined) playVideo(+d.play); else if (d.replay!==undefined) playVideo(+d.replay);
+  else if (d.nav) go(step + (+d.nav));
+  else if (d.vx!==undefined || d.vy!==undefined) { if (d.vx!==undefined) ui.vx = +d.vx; else ui.vy = +d.vy; if (ui.vx===0 && ui.vy===1) S.f.vecUp = true; $("vecw").outerHTML = vecWidget(); if (check()) afterCheck(); save(); }
+  else if (d.gate) { ui.gate = !ui.gate; if (ui.gate) S.f.gate = true; $("gatew").parentNode.outerHTML = gateWidget(); if (check()) afterCheck(); save(); }
+  else if (d.opt!==undefined) {
+    const q = STEPS[step].quiz, i = +d.opt;
+    if (i===q.a) { answered[step] = i; t.classList.add("right"); $("why").textContent = "Correct. " + q.why; save(); }
+    else { t.classList.add("wrong"); $("why").textContent = "Not quite. Try another answer."; }
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,select,textarea")) return;
+  if (e.code==="Space" && S.playing && S.tab==="unity") { e.preventDefault(); if (!e.repeat) flap(); return; }
+  if (e.key==="ArrowRight") go(step+1); else if (e.key==="ArrowLeft") go(step-1);
+});
+renderAll();
+</script>
+</body>
+</html>
